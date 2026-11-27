@@ -204,6 +204,10 @@ reported as a misread, never passed on as a finding. The member's score stands a
   `t3 thread start --provider <p> --model <m> --wait` if the `t3` CLI is installed. If a chosen member
   cannot be reached, tell the owner. Do not substitute.
 - A member whose task fails at startup is retried once, then reported unavailable.
+- Some members won't act on a delegated request until the owner confirms it in that member's own
+  thread (GPT Sol in Codex asked twice, and an "authorized" line in the brief did not satisfy it).
+  When that happens, don't swap the model. Ask the owner, with choices, to confirm in the member's
+  thread (give its link) or pick another seat. Keep working on fixes meanwhile.
 - Each member appends JSON lines to its own output file. Read the files, not the chat replies.
 
 ## Filling in the critic prompt
