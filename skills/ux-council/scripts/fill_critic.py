@@ -64,7 +64,23 @@ def main():
     # "R2 7.45", "Scores:", "8.6 / 8.6"), and say so.
     score = re.compile(r"(\b\d{1,2}\.\d{1,2}\s*(→|->|/|, then)\s*\d)|\bR\d\s+\d\.\d|^\s*Scores?:|\bround \d\b.*\d\.\d", re.I)
     kept, dropped = [], []
+    # A "Still open" list is known defects, not locks: told they are locked, the panel stops
+    # raising them. Skip its plain bullets until the next lock ("- **") or heading.
+    in_open = False
     for line in locks.splitlines():
+        if "still open" in line.lower():
+            in_open = True
+            dropped.append(line)
+            continue
+        if in_open:
+            if line.startswith("- **") or line.startswith("#"):
+                in_open = False
+            elif line.strip() == "" or line.lstrip().startswith("- "):
+                if line.strip():
+                    dropped.append(line)
+                continue
+            else:
+                in_open = False
         (dropped if score.search(line) else kept).append(line)
     for line in dropped:
         print(f"fill_critic: dropped a score line from the locks: {line.strip()[:100]}", file=sys.stderr)
