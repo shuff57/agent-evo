@@ -60,6 +60,15 @@ def main():
             sys.exit(f"scene {sid}: image missing or not an absolute path: {path}")
         scenes.append(f"- {sid}\t{path}\t{what}" + (f"\tAction: {note}" if note else ""))
     locks = open(a.locks).read().strip() or "(Nothing is locked yet.)"
+    # The panel must not see earlier scores: drop any line that reads like one (a "6.7 -> 7.3" run,
+    # "R2 7.45", "Scores:", "8.6 / 8.6"), and say so.
+    score = re.compile(r"(\b\d{1,2}\.\d{1,2}\s*(→|->|/|, then)\s*\d)|\bR\d\s+\d\.\d|^\s*Scores?:|\bround \d\b.*\d\.\d", re.I)
+    kept, dropped = [], []
+    for line in locks.splitlines():
+        (dropped if score.search(line) else kept).append(line)
+    for line in dropped:
+        print(f"fill_critic: dropped a score line from the locks: {line.strip()[:100]}", file=sys.stderr)
+    locks = "\n".join(kept)
 
     prompt = open(os.path.join(HERE, "..", "references", "critic.md")).read()
     prompt = (prompt.replace("{CONTEXT}", a.context.strip())
