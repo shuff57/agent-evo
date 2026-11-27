@@ -204,10 +204,11 @@ reported as a misread, never passed on as a finding. The member's score stands a
   `t3 thread start --provider <p> --model <m> --wait` if the `t3` CLI is installed. If a chosen member
   cannot be reached, tell the owner. Do not substitute.
 - A member whose task fails at startup is retried once, then reported unavailable.
-- Some members won't act on a delegated request until the owner confirms it in that member's own
-  thread (GPT Sol in Codex asked twice, and an "authorized" line in the brief did not satisfy it).
-  When that happens, don't swap the model. Ask the owner, with choices, to confirm in the member's
-  thread (give its link) or pick another seat. Keep working on fixes meanwhile.
+- Some members refuse a brief that says "read this file and do exactly what it says" and "append
+  to this file". GPT Sol in Codex refused it three times, even with the owner's words quoted, and
+  the owner could not see its thread to confirm. It graded at once when the brief asked it to read
+  the rubric as data and reply with the JSON (`fill_critic.py --reply`), with no file writes. Write
+  its reply into its output file yourself. Probe a new member with a one-image question first.
 - Each member appends JSON lines to its own output file. Read the files, not the chat replies.
 
 ## Filling in the critic prompt

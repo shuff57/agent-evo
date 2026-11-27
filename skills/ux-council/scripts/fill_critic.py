@@ -42,6 +42,9 @@ def main():
     p.add_argument("--locks", required=True)
     p.add_argument("--scenes", required=True)
     p.add_argument("--outfile", required=True)
+    p.add_argument("--reply", action="store_true",
+                   help="ask for the JSON lines as the reply instead of a file append (for members that "
+                        "refuse to follow a prompt file's instructions or to write files)")
     p.add_argument("--context", required=True,
                    help="one or two sentences: what the app is for and who uses it")
     a = p.parse_args()
@@ -93,6 +96,14 @@ def main():
               .replace("{LOCKS}", locks)
               .replace("{SCENES}", "\n".join(scenes))
               .replace("{OUTFILE}", a.outfile))
+    if a.reply:
+        i = prompt.index("## Output")
+        n = "one line" if a.mode == "phase" or len(phases) == 1 else f"{len(phases)} lines, in order {', '.join(phases)}"
+        prompt = prompt[:i] + (
+            "## Output\n\nReply with " + n + " of JSON, one per phase, and nothing else. Each line:\n\n"
+            '{"phase":"A","phase_score":0.0,"laws":{"<law>":{"score":0,"why":"<one sentence>"}},'
+            '"gaps":[{"rank":1,"law":"<law>","scene":"<id>","where":"<place on screen>","defect":"<one sentence>",'
+            '"fix":"<one sentence>","touches_lock":false}]}\n')
     if a.mode == "grade-all":
         prompt = re.sub(r"in\s+order\s+A,\s+B,\s+C,\s+D", "in order " + ", ".join(phases), prompt)
     sys.stdout.write(prompt)
