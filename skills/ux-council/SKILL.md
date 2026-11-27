@@ -97,6 +97,12 @@ Every grade is made from screenshots of one build.
 - Scripted clicks are fixed points. Anything that changes height before the click (a paste that grows
   a text box, a message that appears, a list that loads) moves the target. Aim each click at where
   the target is after the change, and check the capture shows the press happened.
+- A fix can move what a scene's script relies on: a reordered list, a new link above a toggle, a
+  state the store no longer reaches. Check every scene against its note after each round's
+  captures, not only the scenes you meant to change, and re-point or re-seed the ones that moved.
+- Build seed stores only from captures that already ran with the scratch `HOME`. A store saved
+  from a run that could see the owner's real setup carries its traces (here, an "AI already
+  picked" flag set because the real machine had a key).
 - Look at each capture before grading. A scripted click that missed gives you the wrong screen, and
   a panel grading the wrong screen gives you a wrong score.
 - Run the tests before capturing and make one build per round.
