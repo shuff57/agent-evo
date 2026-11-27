@@ -85,6 +85,12 @@ Every grade is made from screenshots of one build.
   and it makes machine-dependent states (which AI or tools are installed, what is signed in)
   the same every round. Make one store per state you need (first run, set up, not set up, with
   saved work) and record them in the builder notes.
+- Under xvfb with no window manager the app window never has OS focus. Toolkits that check it
+  (egui's `has_focus()` does) then ignore every keyboard shortcut a script presses, so a
+  Ctrl+Enter scene silently shows nothing. Make the app's scripting hook report the window as
+  focused while a script runs, and prove one shortcut scene works before trusting the rest.
+- Prefer a keyboard shortcut to a scripted click on a button whose position depends on content
+  above it: the shortcut doesn't move when a fix adds a line.
 - Run captures one at a time. Two apps scripted in parallel under xvfb starve each other of frames,
   and scripted clicks then land before the screen is ready.
 - Scenes that need a slow job or a failure (a long AI call, a rate limit, a server error) use
