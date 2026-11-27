@@ -80,6 +80,25 @@ Every grade is made from screenshots of one build.
   platform's screenshot tool, driven by the app's own scripting hook when it has one. Write the method
   in the ledger's builder notes.
 - Fixed window size and seeded data for every capture, so two rounds differ only by the code.
+- Run each capture on a fresh copy of a seeded store (the app's data-folder setting or env var), with
+  a scratch `HOME` and a set `PATH`. That keeps the owner's real data and keys out of every capture,
+  and it makes machine-dependent states (which AI or tools are installed, what is signed in)
+  the same every round. Make one store per state you need (first run, set up, not set up, with
+  saved work) and record them in the builder notes.
+- Run captures one at a time. Two apps scripted in parallel under xvfb starve each other of frames,
+  and scripted clicks then land before the screen is ready.
+- Scenes that need a slow job or a failure (a long AI call, a rate limit, a server error) use
+  `scripts/fakeai.py`, a local OpenAI-compatible server that hangs or returns an error, pointed at
+  through the app's custom-server setting. Never use a real paid service, account or publish target
+  for a capture.
+- Seed a returning user's store with everything a real returning user would have, not only the
+  record under test: names the app remembers from earlier use, recent places, preferences. A seed
+  that skips them shows the panel fallback text no real user sees, and the panel grades it.
+- Scripted clicks are fixed points. Anything that changes height before the click (a paste that grows
+  a text box, a message that appears, a list that loads) moves the target. Aim each click at where
+  the target is after the change, and check the capture shows the press happened.
+- Look at each capture before grading. A scripted click that missed gives you the wrong screen, and
+  a panel grading the wrong screen gives you a wrong score.
 - Run the tests before capturing and make one build per round.
 - Save each round under `ux-council/<run-date>/<phase>-r<N>/<scene-id>.png` in a scratch folder, not
   in the repo, unless the owner wants them kept.
@@ -126,6 +145,10 @@ Use the phase skill for the laws and scenes. Every phase follows the same loop.
   named by scene id.
 - Changes of direction (layout model, navigation, palette, product decisions) go to the owner.
 - Stop on a plateau rather than polishing a number.
+- A capture found wrong after grading (a missed click, a seed that showed a state no user sees, a note
+  that says something happened when it did not) voids the scores of every phase that scene could
+  affect. Keep the bad image and the void scores aside, fix the capture, and have the same panel grade
+  those phases again on the full scene set. Report the void and why; never quietly patch a number.
 
 ## Step 5: the scorecard (always last)
 
@@ -135,7 +158,11 @@ Every run ends here, including a grade-only run.
 2. Send each member the whole scene set with `references/critic.md` in **grade-all** mode: score every
    law of every phase and each phase out of 10, and name the weakest law in each phase with one
    located gap.
-3. Write the scorecard into the ledger and give the owner this table in the final reply:
+3. Check every member wrote one line per phase. A member that skipped a phase or wrote lines that do
+   not parse is re-asked once for just those phases; after that it is `no score`.
+4. `python3 scripts/scorecard.py "<Member>=/abs/member.jsonl" ... --start A=<n>,B=<n> --laws` prints
+   the table below and a per-law table. Write the scorecard into the ledger and give the owner the
+   table in the final reply:
 
 ```markdown
 | Phase | Laws | Start | <Member 1> | <Member 2> | Mean | Weakest law: gap |
@@ -148,8 +175,12 @@ Every run ends here, including a grade-only run.
 
 "Start" is the phase's round-0 mean from this run, or the last scorecard's mean for a phase that did
 not run, or a dash on a first grade-only run. Say plainly which phase is lowest: that is where the
-next run should start. If the panel differs from the last scorecard's panel, say that the numbers do
-not compare.
+next run should start. Numbers compare only when the panel, its effort, the scene set and the rubric
+are all the same as last time; when any of them changed, say the numbers do not compare and treat
+this scorecard as the new start.
+
+Before reporting a gap, open its scene and check that it is there. A gap that misreads the image is
+reported as a misread, never passed on as a finding. The member's score stands as given.
 
 ## Launching the panel
 
@@ -165,8 +196,18 @@ not compare.
 
 ## Filling in the critic prompt
 
+`scripts/fill_critic.py` fills it in: `python3 fill_critic.py --mode grade-all --phases A,B,C,D
+--context "<what the app is for and who uses it>" --locks locks.md --scenes scenes.tsv
+--outfile /abs/<member>.jsonl > <member>.prompt`. It copies each
+phase's laws from the phase skills and checks every image path exists. Write `locks.md` from the
+ledger yourself: the locked sections, owner decisions and Choices already decided. Leave out scores,
+panel member names ("an earlier reviewer wanted ..."), builder notes and history, because the panel
+must not know earlier scores or who said what.
+
 `references/critic.md` has these slots:
 
+- `{CONTEXT}`: one or two sentences on what the app is for and who uses it, so "best-in-class for
+  this kind of user" means something.
 - `{MODE}`: `phase` (one phase, the loop's rounds) or `grade-all` (the scorecard).
 - `{PHASES}`: for each phase being graded, its name and its laws with the checks from that phase's
   skill, copied as written.
@@ -183,6 +224,10 @@ not compare.
 - `scripts/compare.py`: the before and after image in the owner's style. `python3 compare.py before.png
   after.png out.png [--boxes boxes.json] [--title "..."]`. Red numbered boxes and wash on before, blue on
   after, legend underneath.
+- `scripts/fill_critic.py`: the panel prompt for one member (see Filling in the critic prompt).
+- `scripts/scorecard.py`: the scorecard table from the members' JSON lines.
+- `scripts/fakeai.py`: a local AI server that hangs or fails on purpose, for in-progress and error
+  scenes. `python3 fakeai.py <port> hang|429|500|503`.
 - Related: the general `council` skill (three-provider review of code), `ui-hill-climb` (blind A/B
   visual polish against reference apps). This skill grades usability by law, not looks against a
   reference.
