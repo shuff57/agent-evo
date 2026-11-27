@@ -2,7 +2,7 @@
 """Before/after comparison in the owner's house style.
 
 Side by side: BEFORE on the left with numbered red boxes, AFTER on the right with the same
-numbered boxes in blue, a pixel wash over every changed pixel (red on before, blue on after),
+numbered boxes in blue, a light wash over every area that changed (red on before, blue on after),
 and a legend strip underneath.
 
 Usage:
@@ -42,6 +42,25 @@ def changed_mask(a, b, threshold):
     pa = np.asarray(a.convert("RGB").crop((0, 0, w, h)), dtype=np.int16)
     pb = np.asarray(b.convert("RGB").crop((0, 0, w, h)), dtype=np.int16)
     return np.abs(pa - pb).max(axis=2) > threshold
+
+
+def grow(mask, k):
+    """The mask spread by k px in every direction (a square dilation)."""
+    h, w = mask.shape
+    padded = np.pad(mask, k)
+    out = np.zeros_like(mask)
+    step = max(1, k // 3)
+    for dy in range(-k, k + 1, step):
+        for dx in range(-k, k + 1, step):
+            out |= padded[k + dy : k + dy + h, k + dx : k + dx + w]
+    return out
+
+
+def wash_region(mask):
+    """Changed areas as solid patches. A per-pixel wash traces the letters of whichever side has
+    text there, so each screenshot shows the other one's words as a ghost; patches show where
+    something changed without drawing what."""
+    return grow(mask, 6)
 
 
 def find_boxes(mask, min_area, gap):
@@ -109,6 +128,7 @@ def main():
 
     before, after = Image.open(a.before).convert("RGB"), Image.open(a.after).convert("RGB")
     mask = changed_mask(before, after, a.threshold)
+    patches = wash_region(mask)
     if a.boxes:
         with open(a.boxes) as fh:
             boxes = json.load(fh)
@@ -125,8 +145,8 @@ def main():
     big, small, num = font(22, True), font(17), font(15, True)
 
     lx, rx, top = pad, pad * 2 + before.width, head
-    canvas.paste(wash(before, mask, RED), (lx, top))
-    canvas.paste(wash(after, mask, BLUE), (rx, top))
+    canvas.paste(wash(before, patches, RED, 0.16), (lx, top))
+    canvas.paste(wash(after, patches, BLUE, 0.16), (rx, top))
     d.rectangle([lx - 1, top - 1, lx + before.width, top + before.height], outline=(200, 200, 205))
     d.rectangle([rx - 1, top - 1, rx + after.width, top + after.height], outline=(200, 200, 205))
     d.text((lx, 16), "BEFORE" + (f"  ·  {a.title}" if a.title else ""), fill=RED, font=big)
@@ -139,7 +159,7 @@ def main():
     d.text((lx + 26, y + 4), "Red box / wash: before", fill=INK, font=small)
     d.rectangle([lx + 260, y + 6, lx + 278, y + 24], fill=BLUE)
     d.text((lx + 286, y + 4), "Blue box / wash: after", fill=INK, font=small)
-    d.text((lx + 520, y + 4), "Wash = pixels that changed. Numbers match across both sides.", fill=INK, font=small)
+    d.text((lx + 520, y + 4), "Wash = areas that changed. Numbers match across both sides.", fill=INK, font=small)
     for i, line in enumerate(lines):
         d.text((lx, y + 40 + 26 * i), line, fill=INK, font=small)
 
