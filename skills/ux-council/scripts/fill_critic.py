@@ -98,9 +98,9 @@ def main():
               .replace("{OUTFILE}", a.outfile))
     if a.reply:
         i = prompt.index("## Output")
-        n = "one line" if a.mode == "phase" or len(phases) == 1 else f"{len(phases)} lines, in order {', '.join(phases)}"
+        n = "one line of JSON" if a.mode == "phase" or len(phases) == 1 else f"{len(phases)} lines of JSON, one per phase in order {', '.join(phases)},"
         prompt = prompt[:i] + (
-            "## Output\n\nReply with " + n + " of JSON, one per phase, and nothing else. Each line:\n\n"
+            "## Output\n\nReply with " + n + " and nothing else. Each line:\n\n"
             '{"phase":"A","phase_score":0.0,"laws":{"<law>":{"score":0,"why":"<one sentence>"}},'
             '"gaps":[{"rank":1,"law":"<law>","scene":"<id>","where":"<place on screen>","defect":"<one sentence>",'
             '"fix":"<one sentence>","touches_lock":false}]}\n')
