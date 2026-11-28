@@ -10,7 +10,8 @@ Usage:
                        [--boxes boxes.json] [--title "Phase A, round 2"]
 
 --boxes takes a JSON list of {"box": [x1, y1, x2, y2], "label": "..."} in image pixels. Use it to
-mark the changes you mean to show; without it, boxes are found from the pixel difference. Labels
+mark the changes you mean to show. A box may add "after": [x1, y1, x2, y2] when the thing moved, so
+the blue box sits where it is now instead of where it was. Without --boxes, boxes are found from the pixel difference. Labels
 are listed in the legend by number.
 """
 import argparse
@@ -104,9 +105,9 @@ def wash(img, mask, colour, alpha=0.38):
     return Image.fromarray(px.astype(np.uint8))
 
 
-def draw_boxes(draw, boxes, ox, oy, colour, f):
+def draw_boxes(draw, boxes, ox, oy, colour, f, key="box"):
     for i, b in enumerate(boxes, 1):
-        x1, y1, x2, y2 = b["box"]
+        x1, y1, x2, y2 = b.get(key) or b["box"]
         draw.rectangle([ox + x1 - 3, oy + y1 - 3, ox + x2 + 3, oy + y2 + 3], outline=colour, width=3)
         r = 13
         cx, cy = ox + x1 - 3, oy + y1 - 3
@@ -152,7 +153,7 @@ def main():
     d.text((lx, 16), "BEFORE" + (f"  ·  {a.title}" if a.title else ""), fill=RED, font=big)
     d.text((rx, 16), f"AFTER  ·  {len(boxes)} change(s)", fill=BLUE, font=big)
     draw_boxes(d, boxes, lx, top, RED, num)
-    draw_boxes(d, boxes, rx, top, BLUE, num)
+    draw_boxes(d, boxes, rx, top, BLUE, num, key="after")
 
     y = top + max(before.height, after.height) + pad
     d.rectangle([lx, y + 6, lx + 18, y + 24], fill=RED)
