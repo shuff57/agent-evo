@@ -106,6 +106,11 @@ Every grade is made from screenshots of one build.
 - A fix can move what a scene's script relies on: a reordered list, a new link above a toggle, a
   state the store no longer reaches. Check every scene against its note after each round's
   captures, not only the scenes you meant to change, and re-point or re-seed the ones that moved.
+- Before capturing, list each scripted tap's target and ask whether this round added or removed
+  anything above it in the same column (a help line, a moved link). If so, measure the target in
+  a fresh capture first (find its edges in the image) and update the tap. A tap that lands on a
+  label leaves the scene in its "before" state, and the panel grades a defect you didn't ship.
+  The contact sheet can't show it: the screen still looks plausible.
 - Build seed stores only from captures that already ran with the scratch `HOME`. A store saved
   from a run that could see the owner's real setup carries its traces (here, an "AI already
   picked" flag set because the real machine had a key).
