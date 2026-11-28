@@ -111,6 +111,10 @@ Every grade is made from screenshots of one build.
   a fresh capture first (find its edges in the image) and update the tap. A tap that lands on a
   label leaves the scene in its "before" state, and the panel grades a defect you didn't ship.
   The contact sheet can't show it: the screen still looks plausible.
+- On a busy machine (check `uptime`; a load average far above the core count), scripted taps get
+  dropped even when nothing moved: a dock press that only lights the item on hover, a second tap
+  lost. Re-run just the scenes that missed, one at a time, before you re-aim anything. A tap
+  that misses twice in the same place has moved; one that hits on a re-run was load.
 - Build seed stores only from captures that already ran with the scratch `HOME`. A store saved
   from a run that could see the owner's real setup carries its traces (here, an "AI already
   picked" flag set because the real machine had a key).
