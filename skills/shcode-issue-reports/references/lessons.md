@@ -3,6 +3,71 @@
 Read this before every run. Newest at the top. Each entry: the date, what the owner had to ask, why it was
 missed, and the rule. When a rule is general it is also in SKILL.md; this file keeps the reasons.
 
+## 2026-12-04: a What's New entry failed an unrelated test; walk traps (no owner ask; found by the run)
+
+- **A new What's New entry broke `test-issue-check` and stopped the deploy at 294 s.** The issue check shortlists live
+  What's New entries by word overlap, and the test's "nothing close" probe ("Colours in the editor") shared "colour" and
+  "editor" with the new texture entry, so the shortlist was no longer empty. `npm test` stops at the first FAIL and the
+  deploy builds nothing. **Rule:** after adding or rewording a What's New entry run `test-whats-new` AND
+  `test-issue-check` alone before the full deploy; a test probe must use words no feature would (cafeteria, lunch).
+- **A page that adds a line (a toolbar row, a "Copied 2 shapes" message) shifts the canvas under a walk's saved
+  coordinates**, so later clicks land beside their target and the failures look like app bugs. **Rule:** recompute the
+  element's bounding box before every click or drag, never once at the top.
+- **"Copied N shapes" style status text goes stale** when the action fails (the old message stays). A count that has
+  appeared before proves nothing; assert on something that disappears (a button that only shows with a selection) or
+  make the expected number unique within the walk.
+- **A fresh throwaway STUDENT cannot open a lab** (the green-to-advance gate says "Lesson locked"). The grader is the
+  same code for a teacher, so walk labs as the `--teacher` throwaway and say so in the report. Pattern labs answer on
+  Check ("N of M passed"); build labs answer on Run ("N/M done"); read whichever header the page shows, and look for a
+  card's hint text anywhere on the page, not in a fixed slice after the header.
+- **A dev share walk with one student shared to the teacher, so "the other person no longer sees it" was checked on
+  an account that had never been shared with**: make the recipient the account you then query.
+
+## 2026-12-03: waiting for the deploy (no owner ask; found by the run)
+
+- **`t3_background_wait` returned three times while `npm run deploy` was still running** (the full test suite
+  alone takes about 25 minutes). Each early return looked like a finished deploy. **Rule:** the only signal is the
+  deploy log's own `exit N` line (the background command appends it); wait with a foreground
+  `timeout 590 bash -c 'until grep -q "^exit [0-9]" <log>; do sleep 5; done'` and repeat until it appears, then read
+  `Deployment complete!` before `git push`.
+- A student's `/sounds/` 404s: the page is `/sound/`. Use the Learn menu's own links in a walk, never a guessed URL.
+- **A walk assertion that matches text can match the text you just typed.** `getByText('Thanks!')` found the reply
+  textarea's own value before the reply posted, so the walk passed on a screenshot of an unsent reply. **Rule:** prove a
+  posted thing by reading it back from the API (or a locator that excludes inputs), and look at the screenshot.
+- **A dev server compiles each route on first call**, which put a 6 s stall inside a What's New clip and pushed it past
+  the 15 s cap, cutting off the payoff. **Rule:** warm the routes in the recipe's `before` (fetch them), then check the
+  clip's last frames on a contact sheet.
+- `test-whats-new` accepts only `/library?tab=<games|pictures|sounds|fonts>` or `?collection=shared` as an action link;
+  a `&collection=` extra fails it. And `cmd1 && git commit` after a test that prints FAILED still commits (the test's
+  exit was swallowed by a pipe to `tail`): read the output before trusting the chain.
+
+## 2026-12-02: "you dont need to reply anything I put"
+
+- **Asked:** the owner said their own reports need no reply. #146 came from the owner's admin account and got a
+  student-style note like the rest.
+- **Missed because:** every report was treated as a student's; nobody looked at who filed it.
+- **Rule:** check the reporter's role before writing a note; an `admin`/`teacher` report gets a status, no note
+  (SKILL.md section 7).
+
+## 2026-12-02: two traps (no owner ask; found by the run)
+
+- **`TRIES_STAMP_ALLOW_OLD=1 npm run deploy` now fails before building.** `npm run deploy` runs `npm test`
+  itself (`deploy-tests`), and the variable leaks into `test-stamp-tries-applied`, whose "a stamp two days old:
+  refuses" case then passes the old stamp. The stamp is marked shipped, so plain `npm run deploy` is right.
+  **Rule:** deploy with plain `npm run deploy` (SKILL.md section 6).
+- **A push went out after a FAILED deploy.** The deploy ran in the background; the next command pushed `cs-3d`
+  without reading the log's `exit` line first (it was 1: a flaky star-order check in `test-game-stars-family`,
+  41/41 alone). The pushed commit was harmless, but cs-3d then held code the live site did not. **Rule:** read the
+  deploy log's last line and see `Deployment complete!` and `exit 0` before `git push`; never chain the push
+  after the deploy.
+- **A black moSHion preview in a walk is usually the TEST SKETCH, not automation.** The builder's first walk
+  showed a black preview and blamed playwright; the real cause was a sketch with `new Canvas` and no `setup()`
+  (moSHion only starts from `setup()`). With a proper `setup()` it draws headed and headless-chrome alike, and the
+  live walk then SAW the art drawn and caught a real gap (the owner's Run in the first second missed an editor's
+  art). **Rule:** walk sketches always have `setup()`/`draw()`; prove "it draws" with a screenshot plus a pixel
+  colour or `hasTexture` in the preview, and never accept "the preview never ticks here" without a plain
+  `background('skyblue')` sketch as the control.
+
 ## 2026-11-16: "show me with videos where possible"
 
 - **Asked:** the owner wanted videos of each fix before choosing how to ship.

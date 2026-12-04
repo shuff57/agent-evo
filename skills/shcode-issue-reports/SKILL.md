@@ -42,7 +42,7 @@ with a throwaway account (section 5). Then put it in one bucket:
 | Bucket | What to do | Ends as |
 | --- | --- | --- |
 | Real bug | fix it | fixed |
-| Grader refused a correct answer | loosen the check (grading here is lax by design: accept any phrasing of a correct idea) and pin it in `scripts/test-grader-tolerance.mjs` | fixed |
+| Grader refused a correct answer | first run the student's own code through the lab's check to see WHICH card failed and why (it may be right, with an unhelpful message: then fix the message); loosen the check (grading here is lax by design: accept any phrasing of a correct idea) and pin it in `scripts/test-grader-tolerance.mjs`; then sweep every lesson.json for the same pattern shape and offer the owner the siblings | fixed |
 | Lesson text wrong or unclear | fix the words; never ask a student for something not taught on an earlier screen | fixed |
 | Feature request (enhancement) | it is the OWNER's decision: ask with AskUserQuestion, 2-4 concrete options, recommended first | fixed / deferred |
 | Already done by something that shipped | say where it is, in student words | fixed |
@@ -83,7 +83,9 @@ node $S/issues.mjs set --ids 89 --status in-progress --note "We're working on th
    `dev_student=<name>` cookie per identity (`DEV_REAL_DB=1 DEV_ROLE=teacher` for a class with a teacher). Use
    `playwright-cli` with throwaway session names, at 1366x768 (a school laptop), and READ the screenshots.
    Never run `npm test` while that dev server runs. Never touch the `mom` browser session.
-3. Deploy (section 6), then check the fix ON THE LIVE SITE as the student would meet it, with throwaway accounts:
+3. Deploy (section 6), then check the fix ON THE LIVE SITE as the student would meet it, with throwaway accounts
+   (a lab is locked for a fresh student by the green-to-advance gate: to walk a grader use the `--teacher` account,
+   the grader is the same code, and say so in the report):
    ```bash
    W=<scratchpad>/walk
    node $S/throwaway.mjs make $W --students 2 --teacher   # s1.json, s2.json, t.json + class ct-walk-class
@@ -101,7 +103,9 @@ node $S/issues.mjs set --ids 89 --status in-progress --note "We're working on th
 
 ## 6. Deploy
 
-From the repo: `TRIES_STAMP_ALLOW_OLD=1 npm run deploy` (never bare wrangler), only after `npm test` is green.
+From the repo: plain `npm run deploy` (never bare wrangler, and NOT `TRIES_STAMP_ALLOW_OLD=1`: the stamp is marked
+shipped, and deploy now runs `npm test` itself, where that variable makes the stamp checker's own test fail), only
+after `npm test` is green.
 Right before deploying, `git fetch` and check that `origin/cs-3d` has not moved; if it has, rebase, test
 again, then deploy, and push straight after (another session may be pushing to the same branch). If
 `npm test` stops on `check-sketch-movers` (it reads the sibling `../reshape-cad` repo), run the rest of the
@@ -119,6 +123,9 @@ node $S/issues.mjs set --ids 64 --status deferred --note "Which lab was it? This
 
 Status words: the owner says "closed"; the app's word is `fixed` (the script accepts `closed`). `deferred` = not
 changing now, with the reason. `open` = untouched.
+
+Reports the OWNER filed (reporter role `admin`/`teacher`; `show` the reporter's role first) need no note: set the
+status only and tell the owner in the report to them.
 
 The note is read by the STUDENT who filed it (and their teacher). Write it to a 14-year-old: what changed and where
 to find it, or why not and what to do instead. No file names, no code internals, no blame ("you did it wrong").
