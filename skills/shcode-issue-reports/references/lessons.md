@@ -3,6 +3,22 @@
 Read this before every run. Newest at the top. Each entry: the date, what the owner had to ask, why it was
 missed, and the rule. When a rule is general it is also in SKILL.md; this file keeps the reasons.
 
+## 2026-12-04 (later): the owner asked for "a student tester" after everything was already green
+
+- **Asked:** "go verify with a student tester". A beginner-lens agent, working from the live site with throwaway accounts and
+  no source access, found five real problems that every test and my own walks had passed: honest answers refused by a
+  grader card, a score label drawn white-on-white in four labs, a README the editor never shows, a Ctrl+Z that died after
+  one press, and a delete warning missing a fact.
+- **Missed because:** my walks used the answers I had written the fix for, in the shapes I had thought of, and checked
+  counts and DOM state, never what the student SEES (a white label on a white stage passes every DOM check).
+- **Rule:** before reporting a run done, hand the live site to a student-lens agent with the tasks written as goals ("copy the
+  curve, not the box"), never as steps, plus throwaway accounts (a locked lab needs the teacher account). Brief it with
+  no conclusions of mine. Then reproduce each finding yourself before acting: two were not (a slow site, a delete
+  warning missing the count), one was the tester's own click.
+- **A new grader pattern needs its honest variants written down first** (operand order, `== false`, nested ifs, a named
+  helper, the first-frame verbs `collides` and `overlapping() === 1`; `overlaps()` is every frame) and rejects that
+  must stay refused (every frame, `!=`). Run the new accepts against the OLD pattern and see them fail.
+
 ## 2026-12-04: a What's New entry failed an unrelated test; walk traps (no owner ask; found by the run)
 
 - **A new What's New entry broke `test-issue-check` and stopped the deploy at 294 s.** The issue check shortlists live
