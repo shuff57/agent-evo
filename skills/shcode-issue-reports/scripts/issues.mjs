@@ -12,7 +12,7 @@
 // --note is shown to the STUDENT who filed the report (and to staff). Plain words, no file
 // names, no internals. Omit --note to change the status and keep the existing note.
 // "closed" is accepted as an alias of "fixed" (the app's word for done).
-// Repo: SHCODE_REPO env or --repo, default ~/Documents/GitHub/shCode-deploy.
+// Repo: SHCODE_REPO env or --repo, default ~/Documents/GitHub/shCode (the deploy worktree no longer exists).
 
 import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
@@ -21,7 +21,7 @@ import { join } from 'node:path';
 const args = process.argv.slice(2);
 const cmd = args[0];
 const opt = (k) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : undefined; };
-const REPO = opt('repo') || process.env.SHCODE_REPO || join(homedir(), 'Documents/GitHub/shCode-deploy');
+const REPO = opt('repo') || process.env.SHCODE_REPO || join(homedir(), 'Documents/GitHub/shCode');
 const STATUSES = ['open', 'in-progress', 'fixed', 'deferred'];
 
 function d1(sql) {

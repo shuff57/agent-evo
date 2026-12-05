@@ -3,6 +3,37 @@
 Read this before every run. Newest at the top. Each entry: the date, what the owner had to ask, why it was
 missed, and the rule. When a rule is general it is also in SKILL.md; this file keeps the reasons.
 
+## 2026-12-06: six reports in one run (no owner ask; found by the run)
+
+- **A builder agent's one-line hook broke a source-regex test that only the deploy ran.** The achievements agent put
+  `trackRunPress(...)` before `runCodeRef.current()` in LessonWorkspace's Ctrl+Enter branch; `test-ai-check` matches that
+  branch's text and failed 26 s into `npm run deploy`. **Rule:** a builder that edits a big shared component (LessonWorkspace,
+  TextureEditor, AuthButton, layout) must run the scripts that grep its source (`grep -l LessonWorkspace scripts/test-*.mjs`)
+  before it reports; and put an added hook AFTER the existing call, not before it.
+- **The student-lens agent after deploy found a defect nobody had reported or tested:** Ctrl+Enter ran the program AND inserted
+  a blank line (CodeMirror's default `Mod-Enter`). Pre-existing (CodeMirrorPane was untouched by the deploy), found only because
+  the tester used the shortcut an achievement promotes. **Rule:** a new feature that rewards a behaviour (an achievement for a
+  shortcut) makes that behaviour worth walking; keep running the student-lens agent on every batch.
+- **The What's New popup opens ~6 s after a page loads and swallows the first click** (a Run click, an editor click), in dev and
+  live. Close it first in a walk; the live walk reports "click intercepted" until you do. Not changed (owner's design).
+- **`playwright-cli run-code` has no `require`**: read a state file in bash and inline its cookie JSON
+  (`addCookies($COOK)`); to read a value, grep `### Result` from the output.
+- **A mixed batch ships in parts.** Engine features need the upstream moshion `main` pushed FIRST (deploy refuses a vendored copy
+  that differs from it), a migration is applied with `npm run d1:migrate` BEFORE `npm run deploy` (it runs from the deploy tree),
+  and the owner's "ship" answer covered the moshion push. Merge the per-feature branches into one `deploy/...` worktree and
+  fix any cross-branch test failure THERE.
+
+## 2026-12-05: two traps found by the run (no owner ask)
+
+- **`issues.mjs` died with `spawnSync npm ENOENT`** because its default repo was `shCode-deploy`, deleted 2026-12-04, and a
+  missing cwd reports as ENOENT on the command. The default is now the main checkout (reading D1 needs no worktree).
+  **Rule:** an ENOENT from a script that spawns `npm` means check its `cwd` exists before suspecting PATH.
+- **A cleanup `git checkout -- .` in the fix worktree threw away my own uncommitted edits** (only the new, untracked files
+  survived). **Rule:** commit (or stash) before any cleanup; to stop a dev server and close a browser, touch neither the tree
+  nor git. Look at `git status` first.
+- A new editor feature that tracks the pointer must not reuse a state another tool already owns (`hoverCell` is the Select
+  tool's and only updates under Select): the readout stayed on the size line until it had its own state.
+
 ## 2026-12-04 (later): the owner asked for "a student tester" after everything was already green
 
 - **Asked:** "go verify with a student tester". A beginner-lens agent, working from the live site with throwaway accounts and
