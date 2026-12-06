@@ -74,8 +74,8 @@ Work in the verSHion checkout itself. Another session may be using it, so do not
 switch branches or stash its files; stage only your own paths.
 
 ```bash
-REPO=/home/shuff57/Documents/GitHub/verSHion
-SKILL=/home/shuff57/Documents/GitHub/agent-evo/skills/figures-parity-climb
+REPO=$HOME/Documents/GitHub/verSHion
+SKILL=$HOME/Documents/GitHub/agent-evo/skills/figures-parity-climb
 SCRATCH=$REPO/.figures-parity          # gitignored: raw HTML, renders, old specs
 OUT=$REPO/docs/figures-parity          # committed: ledgers, frozen.json, score, diff, rounds, tasks
 cd "$REPO"

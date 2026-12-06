@@ -42,7 +42,7 @@ node "$REPO/bin/gen-agents.mjs"
 # 2026-09-19 with ~/.omo/teams/build-review symlinked at this repo:
 #
 #   Team 'build-review' was not found. Expected
-#   '/home/shuff57/.omo/teams/build-review/config.json'
+#   '~/.omo/teams/build-review/config.json'
 #
 # for a path that resolved and held valid JSON. Replacing the link with a real
 # directory and the same bytes loaded first try. So this is a copy, and editing

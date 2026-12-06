@@ -1,6 +1,6 @@
 # Where a capability lands in verSHion
 
-The climb edits `/home/shuff57/Documents/GitHub/verSHion` (the main checkout).
+The climb edits `~/Documents/GitHub/verSHion` (the main checkout).
 Never edit a `.claude/worktrees/...` copy; those belong to other sessions.
 
 ## The shape of a figure
@@ -81,7 +81,7 @@ work, not one more checkbox:
 ## Verify a change
 
 ```bash
-cd /home/shuff57/Documents/GitHub/verSHion
+cd ~/Documents/GitHub/verSHion
 cargo test --lib figures
 cargo test --lib figuresui
 # one figure to PNG (default, student, Print):
