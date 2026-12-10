@@ -1,6 +1,6 @@
 ---
 name: bro
-description: Collapse a long answer into 3-5 bullets. Fires on "/bro", "bro", "bro version", "tldr", "just the bullets", "too long", "boil it down" — and self-fires whenever a reply would exceed ~15 lines of prose or ~5 paragraphs. Use for any request to shorten, summarize, or cut a wall of text down to what actually matters.
+description: Collapse a long answer into 3-5 bullets. Fires on "/bro", "bro", "bro version", "tldr", "just the bullets", "too long", "boil it down". Use for any request to shorten, summarize, or cut a wall of text down to what actually matters.
 ---
 
 # bro
@@ -12,11 +12,10 @@ Wall of text → 3-5 bullets. Nothing else.
 | Situation | Fire? |
 |---|---|
 | User typed `/bro`, "bro", "tldr", "boil it down", "too long" | Yes |
-| Reply about to run >15 lines of prose or >5 paragraphs | Yes, self-fire |
 | Reply is already short, or a table/diagram carries it | No |
 | Code block, diff, command, file content, error text | No — never compress these |
 
-Self-firing means: notice the wall *before* writing it, write the bullets instead. Not write the wall, then summarize it.
+When it fires, write the bullets instead of the long reply, not the long reply and then a summary of it.
 
 ## Output shape
 

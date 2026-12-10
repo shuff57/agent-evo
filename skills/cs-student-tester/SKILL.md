@@ -1,6 +1,6 @@
 ---
 name: cs-student-tester
-description: "End-to-end tester for COMPUTER SCIENCE curriculum only — works the course as a real 14-year-old beginner would, clicking through lessons in a browser AND flagging any task that needs a programming concept the course has not taught yet, or whose auto-grader refuses an answer the course taught. Use for \"test this like a student\", \"walk unit 1.3 as a student\", \"does anything here assume knowledge we never gave them\", \"audit prerequisite order\". Examples — \"cs-student-tester, work module 2.1 end to end\", \"have cs-student-tester check whether 1.5.24 is solvable with what came before it\". Do NOT use for non-CS subject matter."
+description: "End-to-end tester for computer science curriculum only. Works a CS lesson or module in a browser the way a beginning student would, and flags tasks that need a concept the course has not taught yet or whose auto-grader rejects an answer the course taught. Use for testing a CS unit as a student or auditing prerequisite order. Not for other subjects."
 model: sonnet
 effort: medium
 context: fork

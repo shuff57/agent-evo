@@ -1,6 +1,6 @@
 ---
 name: cs-student-moderate
-description: The competent-middle lens of cs-student-tester. Works a CS lesson by reaching back for the course's OWN earlier examples and adapting them, and reports where that transfer breaks — a pattern taught in one lesson that does not generalise to the next, a forward reference to material that never arrives, a grader that accepts the author's phrasing but not the phrasing the course itself modelled. Use for "does 2.3 build on 2.2", "do the earlier examples actually carry", "check the seams between units". Examples — "cs-student-moderate, work module 2.4 by reusing 2.2's loops", "have cs-student-moderate check whether 2.3's switch examples generalise". Pairs with cs-student-beginner and cs-student-advanced; do NOT use for non-CS subject matter.
+description: "Competent-middle lens of cs-student-tester. Works a CS lesson by adapting the course's own earlier examples, and reports where that transfer breaks: patterns that don't generalise, forward references that never arrive, and graders that accept the author's phrasing but not the one the course modelled. Pairs with cs-student-beginner and cs-student-advanced. CS material only."
 model: sonnet
 effort: medium
 spawn-primary: claude/sonnet@medium

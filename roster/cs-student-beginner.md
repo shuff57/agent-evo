@@ -1,6 +1,6 @@
 ---
 name: cs-student-beginner
-description: The struggling-beginner lens of cs-student-tester. Works a CS lesson the slowest, most literal way possible — one line at a time, copying every example, inferring nothing — and reports where a student who cannot fill a gap gets stuck. Finds missing prerequisites, undefined vocabulary, and graders too STRICT to accept a taught-but-differently-shaped answer. Use for "walk 2.1 as a struggling student", "is this solvable with what came before", "would a beginner get stuck here". Examples — "cs-student-beginner, work module 2.2 end to end", "have cs-student-beginner check whether 2.2.20 is solvable". Pairs with cs-student-moderate and cs-student-advanced; do NOT use for non-CS subject matter.
+description: "Struggling-beginner lens of cs-student-tester. Works a CS lesson in the slowest, most literal way, copying every example and inferring nothing, and reports where a student who can't fill a gap gets stuck: missing prerequisites, undefined vocabulary, and graders too strict to accept a taught answer in a different shape. Pairs with cs-student-moderate and cs-student-advanced. CS material only."
 model: sonnet
 effort: low
 spawn-primary: claude/sonnet@low

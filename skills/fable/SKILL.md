@@ -5,12 +5,9 @@ description: Orchestrate a non-trivial build as a bounded task graph. Plan and a
 
 # Fable orchestrator (local adaptation)
 
-Adapted from codejunkie99/fable-orchestrator (MIT) for this box's actual model
-stack. The original pins GPT-5.6 Luna and DeepSeek V4 Flash via Codex Router —
-models this environment does not carry. The pattern is kept; the routes are
-rewritten to the tiers that exist here. The orchestrator is the **main
-session** (opus or sonnet per the tier table) — there is no separate
-orchestrator model or agent, matching the roster decision of 2026-08-04.
+Adapted from codejunkie99/fable-orchestrator (MIT). The orchestrator is the
+**main session** (opus or sonnet per the tier table); there is no separate
+orchestrator model or agent, and no second CLI is shelled out to for planning.
 
 ## Invocation
 
@@ -113,16 +110,3 @@ Do not relabel ordinary worker output as orchestration output.
 - High-stakes work (auth, money, migrations, concurrency, data loss) goes to
   sonnet via `task(category="unspecified-high")`, never to an ollama worker — the graph does not
   override the tier table.
-
-## Differences from upstream fable-orchestrator
-
-Upstream (codejunkie99/fable-orchestrator) calls Claude Code's CLI as a
-separate "Fable 5.1" model via `ask_fable.sh` and pins Codex Router agents.
-That design was reviewed 2026-09-06 and not adopted directly because: the
-`fable` alias it invokes does not exist on this box (the helper would label
-whichever model answers as "Fable 5.1"), it loads the user's MCP servers
-into every planning call (`--tools ""` does not disable MCP;
-`--strict-mcp-config` is required), and its default model path aborts on
-bash 3.2 (empty-array expansion under `set -u`). This adaptation keeps the
-graph pattern but uses this box's existing orchestration lane (main
-session + opencode run workers) instead of shelling to a second CLI.

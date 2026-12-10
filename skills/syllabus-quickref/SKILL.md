@@ -1,6 +1,6 @@
 ---
 name: syllabus-quickref
-description: 'Rewrites a course syllabus into a one-page plain-English quick reference for students and parents - strips district legal boilerplate and compliance language, keeps only what a family acts on (contact, grading weights, late work, absences, supplies, help hours), and renders Markdown, printable HTML, and .docx in the bookSHelf house theme. Use whenever a syllabus should be shortened, simplified, made parent-friendly, or turned into a handout, cheat sheet, one-pager, or back-to-school-night page - including when someone just hands over a syllabus PDF, Word file, or Google Doc and asks to clean it up.'
+description: "Rewrite a course syllabus into a one-page plain-English quick reference for students and parents, keeping only what a family acts on and dropping district boilerplate, rendered as Markdown, printable HTML and .docx in the bookSHelf theme. Use when a syllabus should be shortened, simplified, made parent-friendly or turned into a handout."
 ---
 
 # Syllabus quick reference

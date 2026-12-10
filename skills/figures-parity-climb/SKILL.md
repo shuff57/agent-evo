@@ -1,6 +1,6 @@
 ---
 name: figures-parity-climb
-description: Hill-climb verSHion's Figures tab toward the four teacher.dev reference sites (mathfigures.com, physicsfigures.com, chemistryfigures.com, biologyfigures.com) by scraping every figure page, diffing the reference's controls and direct manipulation against our parameters and drag handles, and implementing the highest-value missing capability one measured round at a time. Use whenever the user asks to scrape the figures sites, check them for new figures, compare our figures with theirs, find missing controls or interactions, "make the figures match the site", "what are we missing", "diff how they interact", or to continue a figures parity climb — even if they name only one site or one figure.
+description: "Hill-climb verSHion's Figures tab toward the teacher.dev reference sites (math, physics, chemistry and biology figures): scrape their figure pages, diff their controls and direct manipulation against ours, and build the most valuable missing capability one measured round at a time. Use when comparing our figures with those sites, checking them for new figures, or continuing a figures parity climb."
 ---
 
 # Figures parity climb
