@@ -133,27 +133,14 @@ Rules that are not optional:
 A note is only a handoff once it is on the remote. Push agent-evo yourself:
 
 ```bash
-pwsh -File "$AE/sync-agent-evo.ps1"     # commit + pull --rebase --autostash + push
-```
-
-or, if pwsh is unavailable, by hand:
-
-```bash
 git -C "$AE" add -A
 git -C "$AE" commit -m "msgbox: handoff from $(hostname)"
 git -C "$AE" pull --rebase --autostash origin master
 git -C "$AE" push origin master
 ```
 
-**Do not rely on the `Agent-Evo Sync` scheduled task.** At best it is at-logon +
-hourly — slower than walking to the other machine — and it can be off without
-anything announcing it. (Measured 2026-08-29: the task was `Disabled`, having
-last run on 2026-08-19, ten days earlier, while both this file and AGENTS.md
-described it as syncing hourly.) Check it if you like, but push regardless:
-
-```bash
-pwsh -c "Get-ScheduledTask -TaskName 'Agent-Evo Sync' | Select State"
-```
+Push even if some background sync job exists: a scheduled sync is slower than
+walking to the other machine, and it can be off without anything announcing it.
 
 ### 6. Prove it landed, then report
 
@@ -177,7 +164,7 @@ not exist on this box, and `read` will cheerfully report an empty inbox.
 
 ```bash
 AE="$(cd "$(readlink -f ~/.claude/skills)/.." && pwd)"
-pwsh -File "$AE/sync-agent-evo.ps1"        # or: git -C "$AE" pull --rebase --autostash origin master
+git -C "$AE" pull --rebase --autostash origin master
 export MSGBOX="$AE/.msgbox"
 
 node ~/.claude/bin/msg.mjs read --as claude        # advances the cursor
@@ -208,9 +195,9 @@ Every one of these fails *silently* — the park looks like it worked.
 | Note in a work-repo box only | Nothing there, if that repo is not cloned/pushed | Step 1 |
 | `--from claude --to claude` | Line is in the log, `read` never delivers it | Step 3 |
 | Commit without push | "Parked ✓" here, stale tree there | Step 4 |
-| Trusting the hourly sync task | Note sits local for hours, or forever if disabled | Step 5 |
+| Trusting a background sync | Note sits local for hours, or forever if disabled | Step 5 |
 | Never verifying `origin/master` | Push failed on auth; nobody looked | Step 6 |
 | Claim left held | Writes blocked there, with no explanation | Step 2 |
 | `git add -A` blind | Secrets or a 200MB capture in permanent history | Step 4 |
 | Second repo forgotten | Half the session lands, half is stranded | Step 6 |
-| Both machines appended | Merge conflict on the log tail — and `sync-agent-evo.ps1` answers a conflict by aborting the rebase and **skipping the push**, killing all sync | `merge=union` in agent-evo `.gitattributes` |
+| Both machines appended | Merge conflict on the log tail stops the rebase, so the push never happens | `merge=union` in agent-evo `.gitattributes` |

@@ -31,7 +31,7 @@ Aeries tab                          MyOpenMath tab
 ## Run it
 
 ```bash
-node C:/Users/shuff57/Documents/steve-desktop/steve-desktop/scripts/attendance.mjs --cid <momCourseId> --port <cdpPort>
+node ~/Documents/GitHub/steve-desktop/steve-desktop/scripts/attendance.mjs --cid <momCourseId> --port <cdpPort>
 ```
 
 Dry run by default: it prints the table and writes nothing. `--apply` ticks the boxes; if the
