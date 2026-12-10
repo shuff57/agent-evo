@@ -20,6 +20,8 @@ symlinks `install.sh` creates, and `commands/*.md` all target a harness nothing 
 loads — `opencode/plugin/` holds the live equivalents. Don't hand-wire any of them to
 opencode; port the behaviour into a plugin instead. The tests still exercise the `hooks/`
 modules as pure functions, so they are not dead weight, they just never fire in a session.
+The one live exception is `hooks/share-memory.py`: a SessionStart hook registered in
+`~/.claude_proxy/settings.json` (T3 Code's Claude config) that shares auto-memory with `~/.claude`.
 
 ## Where the rest lives
 
