@@ -73,7 +73,7 @@ if (cmd === 'make') {
   const byEmail = { students: 'email', user_prefs: 'email', login_attempts: 'email', game_room_players: 'email',
     lesson_sync: 'student_email', lesson_sync_history: 'student_email', lesson_drafts: 'student_email', lesson_state: 'student_email',
     lesson_submissions: 'student_email', ai_help_usage: 'student_email', requirement_events: 'student_email', enrollments: 'student_email',
-    library_games: 'owner_email', library_items: 'owner_email', uploads: 'owner_email', issue_reports: 'reporter_email' };
+    library_games: 'owner_email', library_items: 'owner_email', uploads: 'owner_email', issue_reports: 'reporter_email', student_notes: 'student_email' };
   const stmts = [
     `DELETE FROM code_sessions WHERE host_email ${P}`,
     `DELETE FROM game_room_events WHERE code IN (SELECT code FROM game_rooms WHERE host_email ${P})`,
@@ -88,7 +88,7 @@ if (cmd === 'make') {
   const skipped = [];
   for (const s of stmts) { try { d1(s); } catch { skipped.push(s.split(' WHERE')[0]); } }
   const left = d1(`SELECT (SELECT COUNT(*) FROM students WHERE email ${P}) + (SELECT COUNT(*) FROM classes WHERE id='ct-walk-class')
-    + (SELECT COUNT(*) FROM game_rooms WHERE host_email ${P}) + (SELECT COUNT(*) FROM code_sessions WHERE host_email ${P}) AS n`)[0].n;
+    + (SELECT COUNT(*) FROM game_rooms WHERE host_email ${P}) + (SELECT COUNT(*) FROM code_sessions WHERE host_email ${P}) + (SELECT COUNT(*) FROM student_notes WHERE student_email ${P}) AS n`)[0].n;
   if (dir && existsSync(dir)) for (const f of ['s1.json', 's2.json', 's3.json', 's4.json', 't.json']) rmSync(join(dir, f), { force: true });
   if (skipped.length) console.log('skipped (no such table/column here): ' + skipped.join('; '));
   console.log('left_over ' + left);

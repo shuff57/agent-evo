@@ -3,6 +3,44 @@
 Read this before every run. Newest at the top. Each entry: the date, what the owner had to ask, why it was
 missed, and the rule. When a rule is general it is also in SKILL.md; this file keeps the reasons.
 
+## 2026-12-10 (night): `left_over 0` is only as good as the table list (no owner ask; found by the run)
+
+- **`throwaway.mjs cleanup` printed `left_over 0` while 3 notes rows were still in production**: its delete list is hard-coded and its left-over count
+  checks only four tables, so a feature with a NEW table is never cleaned or counted. Found only because the run queried the new table by hand.
+  **Rule:** when a deploy adds a table keyed by a student email, add it to `byEmail` (and the `left_over` sum) in `throwaway.mjs` BEFORE the live walk, and after
+  cleanup run `SELECT COUNT(*) FROM <table> WHERE <col> LIKE 'shcode-ct-%'` yourself. (`student_notes` is added now.)
+- A migration that is additive and the only one pending (`npm run d1:status`) is applied with `npm run d1:migrate` BEFORE `npm run deploy`; confirm `No migrations to apply`.
+
+## 2026-12-10 (evening): five reports, an engine fix and a notes app (no owner ask; found by the run)
+
+- **The moshion repo has NO `node_modules`**; its specs need `playwright`. Symlink `~/Documents/GitHub/spashial/node_modules` into the moshion worktree.
+  Engine specs also need a **1000x700 viewport**: at 600x500 the canvas is below the fold, the runner never draws, and every pixel check reads
+  "transparent" (looks like an engine bug, is the test). Run a spec against the OLD engine (`git stash push moshion.js`) to prove it can fail.
+- **`throwaway.mjs` defaults to the deleted `shCode-deploy`**: run it as `SHCODE_REPO=<a worktree> node throwaway.mjs make|cleanup ...`.
+- **A spaSHial "bounce" report was a method used as a property**: `box.applyForce.y = 100` silently does nothing (`applyForce(x, y, z)` is a method, assigning
+  `.y` onto it succeeds). The student then raised `bounciness` to 1 so the box would move at all, and a bounce of 1 or more never loses energy, so it tumbled.
+  **Rule:** before treating a "physics is broken" report as an engine bug, check the student's calls against `docs/spashial.d.ts`, then reproduce in the REAL runner
+  (`tests/launch.mjs` + `sandbox.html`, hold keys with `page.keyboard`), not only in Node/Jolt (a flat drop at bounciness 1 never spins; the runner did).
+- **`fill(r, g, b, a)` already takes alpha, on the 0-255 scale** (a 0-1 value looks fully clear). "Add opacity to fill" is a docs pointer, not a feature.
+- **A "social menu / achievement" report can be a missing hook, not a broken award**: `visit_messages` only fired for the `/messages` path, never for the
+  envelope dropdown. Check the live site as a throwaway student for BOTH routes to the same place before choosing the fix.
+- **A recovery routine that runs twice duplicates work** (dev's StrictMode double effect, a "Try again" press): the notes app recovered one typed note twice
+  until only the latest load was allowed to act and "already on the server with these words" counted as saved. **Rule:** make any "put back what was unsent" step
+  idempotent and test it by reloading while offline, then reconnecting.
+- A `run-code` button lookup by `{ name: /^Run/ }` fails (the label is an icon plus text); use the editor's Ctrl+Enter, and close the What's New popup first.
+
+## 2026-12-10: a worktree setup trap that hid until the full test run (no owner ask; found by the run)
+
+- **`cp -r <main>/pa-pseudocode pa-pseudocode` NESTS the copy** (`pa-pseudocode/pa-pseudocode/...`) because `pa-pseudocode/` already exists in a
+  fresh worktree (its README is tracked), so every answer file sits one directory too deep. Targeted tests never read them; the first full `npm test`
+  stopped at `test-pa-ai-graders` with ENOENT `pa-pseudocode/3-9-3-ch3-group-pa-demo.md`. **Rule:** copy the CONTENTS (`cp -rn <main>/pa-pseudocode/. pa-pseudocode/`),
+  and check one file after (`ls pa-pseudocode/3-9-3-ch3-group-pa-demo.md`) before trusting a worktree for a full run. (`public/reshape/kernel` and `public/models`
+  are not tracked, so a plain `cp -r` is right for them.)
+- **A full `npm test` is ~25 minutes** and the log's own `exit N` line is the only signal (`timeout 590 bash -c 'until grep -q "^exit [0-9]" <log>; do sleep 5; done'`, repeated).
+  After a red command, resume with `npm test -- --from <part of the command>` (list runner, `scripts/tests.list`, once that PR is merged); before it, split the old `package.json` chain on ` && `.
+- Several PRs that each add one test to the single-line `package.json` chain conflict pairwise however far apart the tests are; the list file (`scripts/tests.list`) is the fix.
+  Check a batch with `git merge-tree --write-tree --name-only <A> <B>` for every pair BEFORE asking the owner to merge, and build a throwaway integration branch to run the shared tests.
+
 ## 2026-12-06: six reports in one run (no owner ask; found by the run)
 
 - **A builder agent's one-line hook broke a source-regex test that only the deploy ran.** The achievements agent put

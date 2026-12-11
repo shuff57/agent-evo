@@ -13,8 +13,9 @@ deploy -> mark closed with a note -> report -> reflect.
 The repo is `~/Documents/GitHub/shCode` (its main checkout may sit on another session's branch; never work in it). The
 standing deploy worktree `~/Documents/GitHub/shCode-deploy` was deleted on 2026-12-04, so make working trees yourself
 from `origin/cs-3d`: `git worktree add -b fix/<name> ~/Documents/GitHub/shCode-<name> origin/cs-3d`, symlink `node_modules`
-to the main checkout's, and copy the git-ignored `pa-pseudocode/`, `public/reshape/kernel`, `public/models` and the
-three `functions/_shared/*.generated.ts` (lesson-starters, pa-pseudocode, solutions) from the main checkout. To deploy,
+to the main checkout's, and copy the git-ignored `public/reshape/kernel`, `public/models` and the
+three `functions/_shared/*.generated.ts` (lesson-starters, pa-pseudocode, solutions) from the main checkout, and the CONTENTS of `pa-pseudocode/`
+(`cp -rn <main>/pa-pseudocode/. pa-pseudocode/`: the folder already exists in a worktree, so a plain `cp -r` nests it one level too deep). To deploy,
 fast-forward a worktree (named `shCode-deploy` again if you like) to `cs-3d`, run `npm run deploy` there, push after
 `exit 0`, then remove it with `git worktree remove --force` (the symlink goes, the target stays). Read the repo's
 `CLAUDE.md` before changing code: it is
