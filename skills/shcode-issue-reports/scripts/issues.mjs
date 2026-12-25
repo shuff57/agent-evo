@@ -50,9 +50,11 @@ if (cmd === 'counts') {
   for (const r of rows) console.log(`#${r.id}  ${r.status.padEnd(11)} ${r.kind.padEnd(11)} ${when(r.created_at)}  ${r.lesson || r.path || ''}  votes:${r.votes}${r.shot ? ' [screenshot]' : ''}\n      ${r.t}`);
   console.log(`\n${rows.length} report(s)`);
 } else if (cmd === 'show') {
-  for (const r of d1(`SELECT * FROM issue_reports WHERE id = ${ids(args[1]).join(' OR id = ')}`)) {
+  for (const r of d1(`SELECT r.*, (SELECT s.role FROM students s WHERE s.email = r.reporter_email) AS reporter_role
+    FROM issue_reports r WHERE r.id = ${ids(args[1]).join(' OR r.id = ')}`)) {
     let ctx = {}; try { ctx = JSON.parse(r.context_json || '{}'); } catch {}
     console.log(`#${r.id} ${r.kind} ${r.status}  filed ${when(r.created_at)}  triaged ${when(r.triaged_at)}`);
+    console.log(`reporter: ${r.reporter_email ?? '(unknown)'} (role: ${r.reporter_role ?? 'unknown'})`);
     console.log(`title:   ${r.title ?? ''}\nmessage: ${r.message}`);
     console.log(`where:   ${ctx.url ?? ''}  lesson=${ctx.lessonId ?? ''} file=${ctx.currentFile ?? ''}`);
     console.log(`browser: ${ctx.userAgent ?? ''}  screen=${JSON.stringify(ctx.screen ?? '')}`);
