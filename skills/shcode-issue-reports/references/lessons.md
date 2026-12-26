@@ -3,6 +3,111 @@
 Read this before every run. Newest at the top. Each entry: the date, what the owner had to ask, why it was
 missed, and the rule. When a rule is general it is also in SKILL.md; this file keeps the reasons.
 
+## 2026-12-15 (later): "when possible whats new should be videos highlighting the change"
+
+- **Asked:** the owner said What's New entries should be videos highlighting the change whenever possible.
+- **Missed because:** the #205 (`allSprites.update()`) and #202 (game thumbnails) entries were shipped poster-only
+  even though both changes could be shown in motion (a sprite turning because of the new `update()`; publishing a
+  game and its picture appearing on the Library card and play page). Poster-only had become the easy default.
+- **Rule:** in §4a, record a clip by default for every user-visible change, with a recipe that actually uses the
+  change. `posterOnly` is only for something with genuinely nothing to watch or that cannot be recorded, and the
+  reason goes in the report to the owner. Check the clip/contact sheet before shipping.
+
+## 2026-12-15: "work through issues 1 at a time and discuss changes with me"
+
+- **Asked:** the owner asked that the skill tell agents to work through the reports ONE at a time and to discuss each
+  change with them before making it.
+- **Missed because:** the skill allowed batching related reports, bundled every report's questions into one call, and
+  went straight from triage to fixing without an owner check on the proposed change.
+- **Rule:** one report per run through the whole loop; reproduce it, tell the owner what you found and what you
+  propose to change, and wait for their agreement before editing code. One message of questions per report, never a
+  pile for the whole queue. (SKILL.md "Working with the owner", sections 2 and 4.)
+
+## 2026-12-12: reports #194-#200 in one run — no design questions, no What's New/changelog, and stale deploy artifacts
+
+- **Asked:** "you didnt ask me any questions about the changes"; "and where will the bookmarked docs live or stay?";
+  "and remove reSHape (legacy)"; "did we make a whats new and enter changelogs and reply to each issue"; "are the
+  whats new recordings live?"; "and is the changelog live?".
+- **Missed because:** the run went from triage straight to building five enhancement fixes, choosing their scope and
+  storage itself (browser-only doc stars when the owner wanted account-synced, and kept the legacy reSHape docs set);
+  it treated "PR opened" as done without release communications; and after deploy it trusted the deploy log instead
+  of checking the production alias, where the new `/whats-new/` media 404'd and `/changelog/` served the previous
+  day's version until a clean redeploy.
+- **Rule:**
+  - Reproduce, tell the owner what you found and propose the change, and WAIT for agreement before editing code or
+    dispatching a builder. Ask the product questions explicitly: storage/persistence (account vs browser, other
+    computers, private/shared, survives sign-out), placement/scope (which pages and roles), and replacement/removal
+    of legacy features and old links.
+  - For every user-visible change include What's New (`lib/whats-new.ts` + recipe in `scripts/whats-new/record.mjs`
+    + committed poster/clip in `public/whats-new/`) and a bullet in `app/changelog/page.tsx` in the SAME PR, or say
+    why What's New is skipped. Run `test-whats-new` and `test-issue-check` before the full suite, and check the
+    media files are tracked in git.
+  - After deploying, verify the production alias (`shcode.pages.dev`), not the deploy log: walk the fix live, open
+    `/?whats-new`, GET every new poster/clip (HTTP 200, real bytes), open `/changelog/` and find the exact bullet.
+    If stale or 404, redeploy from a clean worktree and check again; keep the report in progress until it passes.
+  - Any table keyed by student email must be added to `throwaway.mjs` (e.g. `doc_stars` from #197) so `left_over 0`
+    is real.
+
+## 2026-12-12: the owner merged my WORK branch while I built a PR for the same work (no owner ask; found at "ship it")
+
+- **I opened PR #44 for #189/#191 after the owner had already merged the old work branch as PR #43** (and merged the moshion engine PR #6 the same way). The owner merges
+  branches directly, so a branch that exists on `origin` can land at any time. The PR then conflicted and was redundant; nothing broke because the content was identical,
+  but the time went on rebuilding and re-running the full suite. **Rule:** before building a ship branch or opening a PR, `git fetch` and run
+  `gh pr list --state all --limit 10` for BOTH repos (shCode and moshion); a work branch that was pushed may already be merged. Do not push a work branch you are not ready
+  to have merged, or say so in the report. And right before `gh pr merge`, re-check `git log origin/cs-3d` for the same sha.
+- **"Content already on cs-3d" is checked with `git diff --stat origin/cs-3d <branch>`**, not by commit ids (a squash merge changes them): two stamp files differed, so the PR
+  was closed, not merged.
+- **`cleanup.mjs` now keeps a branch that sits exactly on the base** (a worktree made for a report still in progress looks identical to a fast-forwarded one). Consequence: a
+  deploy worktree at `origin/cs-3d` is kept too; remove it by hand (`git worktree remove --force`, `git branch -D`) once its deploy has finished.
+- **A live engine check by hash is not a behaviour check.** The live `moshion.js` hashed the same as the repo's, but the real proof was a sketch run in the live sandbox as a
+  throwaway student (`playwright-cli`, type into `.cm-content`, Ctrl+Enter, then evaluate in the `runner` frame). Upstream's raw hash differs from the vendored one by design
+  (shCode patches one base-path line), so compare live with the repo, never with upstream.
+
+## 2026-12-11 (later): the first version of the triage hook silently did nothing (no owner ask; caught by testing the hook the way the harness runs it)
+
+- **A script run through a symlink never ran its own `main`.** The hook starts `triage.mjs` via `~/.claude/skills/...` (a symlink into agent-evo), and
+  `if (import.meta.url === \`file://${process.argv[1]}\`)` compares the REAL file with the LINK, so it was always false: exit 0, no output, no cache,
+  while every manual run from the real directory worked. **Rule:** a "run only when executed" check compares `realpathSync(argv[1])` with
+  `realpathSync(fileURLToPath(import.meta.url))`; and a hook is tested by running the EXACT registered command, through the symlink, from the directory it
+  will start in, with a minimal environment (`env -i HOME=$HOME PATH=/usr/bin:/bin ...`).
+- **A cache that is only ever read goes stale quietly.** The cached path worked from a bare `PATH`, but the REFRESH needs `npm`, so it would have failed
+  silently and the list never updated. **Rule:** for anything that serves a cache and refreshes behind the scenes, prove the refresh from the same stripped
+  environment (delete the cache, run it, check it came back), and put the running Node's own directory on `PATH` for child processes.
+- A hook must never break or slow a session: print from the cache at once, refresh detached, swallow errors, exit 0. The registered hook is in `~/.claude/settings.json`
+  (SessionStart; a backup is `settings.json.bak-before-shcode-triage`); remove that one entry to turn it off.
+
+## 2026-12-11: five reports, an engine behaviour change, and a limit set from the wrong scene (no owner ask; the advisor and the walks found these)
+
+- **A performance limit was set from a scene the reporter did not have.** #191's game is ONE big hitbox map and a plain player; the first measurement used TWO big hitbox
+  sprites overlapping, found 1 fps, and set a 300-piece budget. Remeasured on the reporter's own scene it is 60 fps even at 8192 pieces, and the real cost was elsewhere
+  (shapes built one at a time re-worked the mass each; every overlapping sprite pair tested every shape against every shape each frame). **Rule:** measure the REPORTER's scene
+  first, then vary one thing at a time (count, moving or not, how many such sprites, changed every frame), and only then choose a limit; bisect any number you cannot explain
+  before using it (a 6-wall scene at 2 fps with nothing moving was the clue).
+- **Changing what an engine property means means walking everything that READS it, not only the property.** Making `sprite.scale` resize the collider left the jump foot
+  sensor (`_jumpState`) placed from the unscaled size, so a scale-3 player could never jump; `jumping.spec` runs at scale 1 and would never have said so. **Rule:** grep the engine
+  for every internal read of the size (`this.w`, `_physW`, sensors, default arguments, joints) and add a spec for the most common real use (a scaled-up player standing and jumping),
+  and one that changes the property EVERY frame (the docs examples and a lesson do), watching for jitter, creep, a lost jump and frame rate.
+- **Count what a behaviour change touches before asking to ship it.** Published games are plain text (`library_games.code`), sandbox drafts are gzipped, so only the former can be
+  counted in SQL: 2 of 21 live games set a scale other than a mirror. Say what was NOT counted.
+- **A walk of the happy path hid a dead end; the NEXT walk found it.** "Simplify" on 400 isolated dots did nothing however often it was pressed (each 2 x 2 block stayed isolated);
+  the unit test used noise, which merges. **Rule:** for any "make it smaller/simpler" button, test the pattern that CANNOT shrink one step (aligned dots, a checkerboard) and press it
+  until it stops, in the browser.
+- **A guard you added can block saves that worked.** A refusal that applies to existing data (here: any texture over the budget) refuses the whole save, not just the new feature:
+  count what it would block (read-only D1: texture metas) or scope it to what changed this session.
+- **`cmd | tail -12` buffers until the command ends**, so a slow script looks hung for minutes. Log each stage with a timestamp and give every await a timeout (`Promise.race`).
+- **Playwright `getByRole('button', { name: 'Line' })` is a substring match** and a script that "succeeded" with all zeros had drawn nothing. Use `{ exact: true }`, a short per-click
+  `timeout`, and log a number after each step so a silent no-op shows up. Aim a click at a piece's EDGE, not the middle of an outlined (hollow) shape.
+- **`pkill -f` killed its own shell again (exit 144).** Kill by PID from `ss -ltnp` / `ps -eo pid,args | awk`, never `pkill -f`.
+- **Another session removed my worktrees in a SHARED repo mid-run** (the moshion checkout is shared; its three `moshion-*` worktrees and my three branches disappeared). The commits
+  survived in the object store (`git cat-file -t <sha>`, `git branch <name> <sha>`); only UNCOMMITTED work was at risk. **Rule:** commit engine work as soon as it passes, keep a copy of an
+  uncommitted file in `~/.cache/claude-shcode-issues/` before any risky step, and write down the shas.
+- **A script that imports the test harness from a worktree serves THAT worktree's engine.** A perf script pointed at the #189-only worktree measured "0 pieces" for a 128 hitbox because
+  the cap was not in that tree. Point it at the tree you mean to measure and print a fact that proves it (the piece count).
+- **`cmd; git commit` committed over a failing test again** (a duplicate `const` in the test). Chain with `&&` AND read the output; a test file edited by a script needs a syntax check.
+- **Two engine behaviours share one vendored copy, so keep them on separate branches** (`fix/issue-189`, `fix/issue-191`) and merge both into a throwaway `integ/...` branch for the
+  suite and for `sync:moshion` (`MOSHION_DIR=... MOSHION_REF=integ/...`). Pushing moshion `main` publishes the public site AND `npm run deploy` refuses until shCode's vendored copy equals it:
+  never push without the owner's go-ahead.
+
 ## 2026-12-10 (night): `left_over 0` is only as good as the table list (no owner ask; found by the run)
 
 - **`throwaway.mjs cleanup` printed `left_over 0` while 3 notes rows were still in production**: its delete list is hard-coded and its left-over count
@@ -16,7 +121,7 @@ missed, and the rule. When a rule is general it is also in SKILL.md; this file k
 - **The moshion repo has NO `node_modules`**; its specs need `playwright`. Symlink `~/Documents/GitHub/spashial/node_modules` into the moshion worktree.
   Engine specs also need a **1000x700 viewport**: at 600x500 the canvas is below the fold, the runner never draws, and every pixel check reads
   "transparent" (looks like an engine bug, is the test). Run a spec against the OLD engine (`git stash push moshion.js`) to prove it can fail.
-- **`throwaway.mjs` defaults to the deleted `shCode-deploy`**: run it as `SHCODE_REPO=<a worktree> node throwaway.mjs make|cleanup ...`.
+- **`throwaway.mjs` defaulted to the deleted `shCode-deploy`** (fixed 2026-12-15: defaults to `shCode`): set `SHCODE_REPO=<another worktree>` if you want it to read a different checkout.
 - **A spaSHial "bounce" report was a method used as a property**: `box.applyForce.y = 100` silently does nothing (`applyForce(x, y, z)` is a method, assigning
   `.y` onto it succeeds). The student then raised `bounciness` to 1 so the box would move at all, and a bounce of 1 or more never loses energy, so it tumbled.
   **Rule:** before treating a "physics is broken" report as an engine bug, check the student's calls against `docs/spashial.d.ts`, then reproduce in the REAL runner
@@ -269,3 +374,22 @@ missed, and the rule. When a rule is general it is also in SKILL.md; this file k
 - A carried lesson starter that contains the previous lesson's solution trips `check-solution-leak` at deploy
   even when `npm test` passed: run `generate-lesson-starters` first.
 - A docs example that is only comments fails `test-moshion` (the loop never starts): examples must run.
+
+## 2026-12-12 (#193, Low Power Mode)
+
+- **Before merging a PR, check the branch's local HEAD equals the PR's head on the remote.** moshion PR #7 was merged with
+  only the first commit; the follow-up fix (`0d1b93f`) had never been pushed, so `main` briefly held the buggy loop and the
+  public moshion site deployed it. `git status -sb` ("ahead N") and `git rev-parse HEAD origin/<branch>` take a second.
+  After a merge, confirm the last commit is an ancestor: `git merge-base --is-ancestor <sha> origin/main`.
+- A page in headless Chromium that is scrolled out of view (an offscreen cross-origin iframe) gets no `requestAnimationFrame`.
+  A browser test of a running sketch must scroll the frame into view first (moshion `docs.spec` D1d).
+- A background command that ends in `&` is killed when the outer shell exits: make the long command itself the
+  background one. `t3_background_wait` only marks the task as waited on; poll the log for its `exit` line with an until-loop.
+- A harness that loads the engine with a plain `<script>` boots on `setTimeout(0)`, which can fire BEFORE a later inline
+  sketch script is parsed (about one run in three fails to start): call `_moshionAutoBoot()` after the sketch, as `runner.html`
+  does. A "0 updates" result with no console error is this, not the engine.
+- Live check of an engine-only change needs no account: fetch the live `moshion.js`, compare its hash with the repo's, and run
+  it with `requestAnimationFrame` swapped for a 30 Hz timer (`~/.cache/claude-shcode-issues/live193-final.mjs`).
+- Right after a merge, `wrangler pages deployment list` showed a Production row for the merge commit with status "Idle"
+  (cause not checked) while the live site still served the old engine. A row for your commit is not proof it is live:
+  check the served file's hash against the repo's.
