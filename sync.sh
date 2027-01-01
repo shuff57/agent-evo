@@ -135,6 +135,28 @@ install_skills() {
 [ "$LEAN" = 0 ] && install_skills "$HOME/.config/opencode/skill"
 install_skills "$HOME/.claude/skills"
 
+# Codex gets just this one link. Never prune or replace another installer’s entries.
+codex_skills="$HOME/.agents/skills"
+codex_link="$codex_skills/eyes-and-ears"
+codex_source="$REPO/skills/eyes-and-ears"
+if is_skipped eyes-and-ears || [ ! -f "$codex_source/SKILL.md" ]; then
+  # Compare the stored target so a deleted skill can still be unlinked.
+  if [ -L "$codex_link" ] && [ "$(readlink "$codex_link")" = "$codex_source" ]; then
+    if ! rm "$codex_link"; then
+      echo "  Codex: could not remove $codex_link, continuing other installs"
+    fi
+  fi
+elif [ ! -e "$codex_link" ] && [ ! -L "$codex_link" ]; then
+  if ! mkdir -p "$codex_skills" 2>/dev/null; then
+    echo "  Codex: cannot create $codex_skills, existing path left alone"
+  # Give ln the parent so it never follows a link another installer just
+  # created and writes a second eyes-and-ears link inside the source.
+  elif ! ln -s "$codex_source" "$codex_skills/" 2>/dev/null; then
+    if [ "$(readlink "$codex_link" 2>/dev/null || true)" != "$codex_source" ]; then
+      echo "  Codex: could not link $codex_link, continuing other installs"
+    fi
+  fi
+fi
 
 # Vendored third-party plugins. COPIED into ~/.config/opencode/plugins/ (PLURAL) --
 # three separate reasons, none of them style:

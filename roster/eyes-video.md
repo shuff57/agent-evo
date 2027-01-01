@@ -20,6 +20,14 @@ the "state which checks you could NOT perform" requirement, and the
 `## Delegating the measurement half` split. This file changes only *which
 surface you own*.
 
+## Rendered MP4s
+
+The parent assigns the movie's visual checks to Codex Sol 6.2
+(`gpt-6.2-sol`) and direct listening to Astra 6.3 (`gpt-6.3-astra`)
+when there is an audio track. Check the same export and reconcile timestamps.
+Report missing checks explicitly. Keep live Papermorph SVGs and unrendered
+storyboards on their existing paths.
+
 ## Scope
 
 Three surfaces:

@@ -462,31 +462,130 @@ test("sync.sh copies team specs rather than symlinking them", () => {
 // loader resolved a symlinked skill dir (opencode debug skill reported it at its
 // ~/.config path), the team loader above did not. Pinning the asymmetry stops a future
 // tidy-up from "making them consistent" and silently unloading every skill.
-test("sync.sh symlinks skills, the opposite of how it installs team specs", () => {
-  const sync = fs.readFileSync(path.join(ROOT, "sync.sh"), "utf8");
-  assert.match(sync, /ln -sfn "\$REPO\/skills\/\$s"/);
-  assert.match(sync, /OC_SKILL="\$HOME\/\.config\/opencode\/skill"/);
-  // The install must also SHRINK. Without a prune, dropping a name from SKILLS leaves
-  // that skill loaded forever - measured 2026-09-19 when caveman and caveman-commit
-  // were dropped and stayed in `opencode debug skill` until swept by hand.
-  assert.match(sync, /pruned=\$\(\(pruned \+ 1\)\)/);
-  assert.match(sync, /case "\$target" in "\$REPO\/skills\/"\*\)/,
-    "prune must only remove links into THIS repo - another tool's skills are not ours");
+function syncHome(t, root = ROOT) {
+  const home = fs.mkdtempSync(path.resolve(os.tmpdir(), "agent-sync-"));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  // A HOME-relative node shim can't find Bun in a fresh home. Pin the
+  // test runtime before invoking the installer, including in shim-only setups.
+  let bin = path.dirname(process.execPath);
+  if (!/^node(?:\.exe)?$/i.test(path.basename(process.execPath))) {
+    bin = path.join(home, "bin");
+    fs.mkdirSync(bin);
+    fs.symlinkSync(process.execPath, path.join(bin, process.platform === "win32" ? "node.exe" : "node"));
+  }
+  // Bash uses HOME, but native Windows Node uses USERPROFILE. Check both
+  // through the same shell and PATH as gen-agents before sync can write.
+  const env = {
+    ...process.env, HOME: home, USERPROFILE: home,
+    PATH: bin + path.delimiter + process.env.PATH,
+  };
+  const options = { cwd: root, env, encoding: "utf8" };
+  const homes = execFileSync("bash", ["-c",
+    `cd "$HOME" && node -e 'console.log(JSON.stringify([process.cwd(), require("node:os").homedir()]))'`,
+  ], options);
+  for (const resolved of JSON.parse(homes)) {
+    assert.equal(fs.realpathSync(resolved), fs.realpathSync(home), "sync escaped its temporary home");
+  }
+  const run = (...args) => execFileSync("bash", [path.join(root, "sync.sh"), ...args], options);
+  return { home, run };
+}
+
+test("sync.sh links skills and prunes only its own stale links", t => {
+  const { home, run } = syncHome(t);
+  const skills = path.join(home, ".config/opencode/skill");
+  fs.mkdirSync(skills, { recursive: true });
+  fs.symlinkSync(path.join(ROOT, "skills/caveman"), path.join(skills, "caveman"));
+  fs.symlinkSync(home, path.join(skills, "foreign"));
+  run();
+  assert.equal(fs.realpathSync(path.join(skills, "eyes-and-ears")), path.join(ROOT, "skills/eyes-and-ears"));
+  assert.equal(fs.existsSync(path.join(skills, "caveman")), false);
+  assert.equal(fs.realpathSync(path.join(skills, "foreign")), fs.realpathSync(home));
 });
 
-// A keyword row naming a skill that no loader can reach is the exact failure this
-// session spent several commits removing. The table and the install list are one
-// contract: edit either and this fails until both agree.
-test("every skill AGENTS.md names is installed by sync.sh and exists in skills/", () => {
-  const sync = fs.readFileSync(path.join(ROOT, "sync.sh"), "utf8");
-  const declared = (sync.match(/^SKILLS="([^"]+)"/m)?.[1] ?? "").split(/\s+/).filter(Boolean);
-  assert.ok(declared.length >= 6, "SKILLS list must be populated");
+test("Codex discovers Eyes and Ears in lean and full installs without clobbering local skills", t => {
+  for (const args of [[], ["--lean"]]) {
+    const { home, run } = syncHome(t);
+    const skills = path.join(home, ".agents/skills");
+    const link = path.join(skills, "eyes-and-ears");
+    run(...args);
+    assert.deepEqual(fs.readdirSync(skills), ["eyes-and-ears"]);
+    assert.equal(fs.realpathSync(link), path.join(ROOT, "skills/eyes-and-ears"));
+    fs.unlinkSync(link);
+    fs.symlinkSync(home, link);
+    run(...args);
+    assert.equal(fs.realpathSync(link), fs.realpathSync(home));
+    fs.unlinkSync(link);
+    fs.mkdirSync(link);
+    run(...args);
+    assert.ok(fs.lstatSync(link).isDirectory());
+  }
+});
 
+test("a conflicting Codex parent leaves other installation steps intact", t => {
+  for (const args of [[], ["--lean"]]) {
+    for (const dangling of [false, true]) {
+      const { home, run } = syncHome(t);
+      const skills = path.join(home, ".agents/skills");
+      fs.mkdirSync(path.dirname(skills));
+      if (dangling) fs.symlinkSync(path.join(home, "absent"), skills);
+      else fs.writeFileSync(skills, "owned by the user");
+      const output = run(...args);
+      assert.match(output, /Codex.*left alone/);
+      if (dangling) assert.equal(fs.readlinkSync(skills), path.join(home, "absent"));
+      else assert.equal(fs.readFileSync(skills, "utf8"), "owned by the user");
+      assert.ok(fs.existsSync(path.join(home, ".claude/skills/eyes-and-ears/SKILL.md")));
+      if (!args.length) assert.ok(fs.existsSync(path.join(home, ".config/opencode/AGENTS.md")));
+    }
+  }
+});
+
+test("skipping Eyes and Ears removes only the Codex link this checkout installed", t => {
+  const root = fs.mkdtempSync(path.resolve(os.tmpdir(), "agent-skip-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const source = fs.readFileSync(path.join(ROOT, "sync.sh"), "utf8");
+  const script = path.join(root, "sync.sh");
+  fs.writeFileSync(script, source);
+  fs.symlinkSync(path.join(ROOT, "bin"), path.join(root, "bin"), "dir");
+  fs.cpSync(path.join(ROOT, "skills/eyes-and-ears"), path.join(root, "skills/eyes-and-ears"), { recursive: true });
+  const { home, run } = syncHome(t, root);
+  const link = path.join(home, ".agents/skills/eyes-and-ears");
+  // Another installer wins the race between the existence check and ln.
+  fs.writeFileSync(script, `ln() {
+    if [ "$2" = "$codex_source" ]; then command ln -s "$codex_source" "$codex_link"; fi
+    command ln "$@"
+  }
+${source}`);
+  run("--lean");
+  assert.equal(fs.realpathSync(link), fs.realpathSync(path.join(root, "skills/eyes-and-ears")));
+  assert.equal(fs.lstatSync(path.join(link, "eyes-and-ears"), { throwIfNoEntry: false }), undefined);
+  const skipped = source.replace('SKILLS_SKIP="', 'SKILLS_SKIP="\n  eyes-and-ears');
+  // Simulate an unwritable parent even when the tests run with elevated permissions.
+  fs.mkdirSync(path.join(root, "opencode"));
+  fs.writeFileSync(path.join(root, "opencode/AGENTS.md"), "test instructions");
+  fs.writeFileSync(script, `rm() {
+    if [ "$1" = "$HOME/.agents/skills/eyes-and-ears" ]; then return 1; fi
+    command rm "$@"
+  }
+${skipped}`);
+  assert.match(run(), /Codex.*could not remove/);
+  assert.ok(fs.lstatSync(link).isSymbolicLink());
+  assert.ok(fs.existsSync(path.join(home, ".config/opencode/AGENTS.md")));
+  fs.writeFileSync(script, skipped);
+  run("--lean");
+  assert.equal(fs.lstatSync(link, { throwIfNoEntry: false }), undefined);
+  fs.symlinkSync(home, link);
+  run();
+  assert.equal(fs.realpathSync(link), fs.realpathSync(home));
+});
+
+test("every skill AGENTS.md names is installed by sync.sh and exists in skills/", t => {
+  const { home, run } = syncHome(t);
+  run("--lean");
+  const dest = path.join(home, ".claude/skills");
+  const declared = fs.readdirSync(dest);
+  assert.ok(declared.length >= 6, "skill list must be populated");
   for (const s of declared) {
-    assert.ok(
-      fs.existsSync(path.join(ROOT, "skills", s, "SKILL.md")),
-      `sync.sh installs ${s} but skills/${s}/SKILL.md does not exist`
-    );
+    assert.equal(fs.realpathSync(path.join(dest, s, "SKILL.md")), path.join(ROOT, "skills", s, "SKILL.md"));
   }
 
   // Backtick-quoted skill names in the keyword table rows must all be installed.
@@ -855,6 +954,7 @@ const writeTo = (file) => ({ tool_name: "Write", tool_input: { file_path: file, 
 
 function gateSession(name) {
   const id = `gate-${name}-${process.pid}`;
+  fs.mkdirSync(path.join(os.tmpdir(), "claude-tier-gate"), { recursive: true });
   // One state file per session id; clear any leftover so a rerun starts fresh.
   for (const f of fs.readdirSync(path.join(os.tmpdir(), "claude-tier-gate")).filter((f) => f.startsWith(`${id}-`))) {
     fs.rmSync(path.join(os.tmpdir(), "claude-tier-gate", f), { force: true });

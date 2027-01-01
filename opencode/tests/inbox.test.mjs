@@ -45,10 +45,15 @@ function makeBox() {
 function boxWithPeer() {
   const box = makeBox();
   const file = registryPath(defaultRegistryDir(box));
+  // The plugin checks both the PID and socket path before it considers a lane
+  // live. A missing path starts a real sidecar that can overwrite the heartbeat.
+  const socketPath = path.join(box, "live-peer.sock");
+  fs.writeFileSync(socketPath, "");
   const reg = registerPeer(emptyRegistry(), {
     peerId: peerIdIn(box),
     managedBy: MANAGED_BY,
     pid: process.pid,
+    socketPath,
     status: STATUS.IDLE,
   }).registry;
   saveRegistry(file, reg);
@@ -81,6 +86,7 @@ test("existing registered peer: updatedAt advances and status becomes busy", asy
   await call(hook);
 
   const after = loadRegistry(file).peers[peerId];
+  assert.equal(after.pid, process.pid, "tool activity keeps the registered peer");
   assert.equal(after.status, STATUS.BUSY, "tool activity marks the lane busy");
   assert.ok(Date.parse(after.updatedAt) >= Date.parse(before.updatedAt), "heartbeat advances updatedAt");
   assert.equal(after.managedBy, MANAGED_BY, "the entry stays managed");
