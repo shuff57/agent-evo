@@ -491,7 +491,7 @@ test("sync.sh links skills and prunes only its own stale links", t => {
   run();
   assert.equal(fs.realpathSync(path.join(skills, "eyes-and-ears")), path.join(ROOT, "skills/eyes-and-ears"));
   assert.equal(fs.existsSync(path.join(skills, "caveman")), false);
-  assert.equal(fs.realpathSync(path.join(skills, "foreign")), home);
+  assert.equal(fs.realpathSync(path.join(skills, "foreign")), fs.realpathSync(home));
 });
 
 test("Codex discovers Eyes and Ears in lean and full installs without clobbering local skills", t => {
@@ -505,7 +505,7 @@ test("Codex discovers Eyes and Ears in lean and full installs without clobbering
     fs.unlinkSync(link);
     fs.symlinkSync(home, link);
     run(...args);
-    assert.equal(fs.realpathSync(link), home);
+    assert.equal(fs.realpathSync(link), fs.realpathSync(home));
     fs.unlinkSync(link);
     fs.mkdirSync(link);
     run(...args);
@@ -543,7 +543,19 @@ test("skipping Eyes and Ears removes only the Codex link this checkout installed
   const link = path.join(home, ".agents/skills/eyes-and-ears");
   run("--lean");
   assert.equal(fs.realpathSync(link), fs.realpathSync(path.join(root, "skills/eyes-and-ears")));
-  fs.writeFileSync(script, source.replace('SKILLS_SKIP="', 'SKILLS_SKIP="\n  eyes-and-ears'));
+  const skipped = source.replace('SKILLS_SKIP="', 'SKILLS_SKIP="\n  eyes-and-ears');
+  // Simulate an unwritable parent even when the tests run with elevated permissions.
+  fs.mkdirSync(path.join(root, "opencode"));
+  fs.writeFileSync(path.join(root, "opencode/AGENTS.md"), "test instructions");
+  fs.writeFileSync(script, `rm() {
+    if [ "$1" = "$HOME/.agents/skills/eyes-and-ears" ]; then return 1; fi
+    command rm "$@"
+  }
+${skipped}`);
+  assert.match(run(), /Codex.*could not remove/);
+  assert.ok(fs.lstatSync(link).isSymbolicLink());
+  assert.ok(fs.existsSync(path.join(home, ".config/opencode/AGENTS.md")));
+  fs.writeFileSync(script, skipped);
   run("--lean");
   assert.equal(fs.lstatSync(link, { throwIfNoEntry: false }), undefined);
   fs.symlinkSync(home, link);

@@ -142,7 +142,9 @@ codex_source="$REPO/skills/eyes-and-ears"
 if is_skipped eyes-and-ears || [ ! -f "$codex_source/SKILL.md" ]; then
   # Compare the stored target so a deleted skill can still be unlinked.
   if [ -L "$codex_link" ] && [ "$(readlink "$codex_link")" = "$codex_source" ]; then
-    rm "$codex_link"
+    if ! rm "$codex_link"; then
+      echo "  Codex: could not remove $codex_link, continuing other installs"
+    fi
   fi
 elif [ ! -e "$codex_link" ] && [ ! -L "$codex_link" ]; then
   if ! mkdir -p "$codex_skills" 2>/dev/null; then
