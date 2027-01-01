@@ -20,6 +20,16 @@ the "state which checks you could NOT perform" requirement, and the
 `## Delegating the measurement half` split. This file changes only *which
 surface you own*.
 
+## Rendered MP4s
+
+Apply the parent’s MP4 rule before choosing a surface. The caller selects
+Codex Sol 6.2 (`gpt-6.2-sol`) for the actual movie and each revised export.
+If already on Sol, run the checks here directly. Otherwise return the routing
+request to the parent if needed. Report a missing Sol review explicitly.
+Keep live Papermorph SVGs and unrendered storyboards on their existing paths.
+For MP4s, report playback or sampled frames and distinguish direct listening
+from audio measurements.
+
 ## Scope
 
 Three surfaces:

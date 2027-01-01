@@ -1,0 +1,4 @@
+interface:
+  display_name: "Eyes and Ears"
+  short_description: "Review exported MP4s with Sol 6.2"
+  default_prompt: "Use $eyes-and-ears to review the exported MP4 and report timestamped findings."
