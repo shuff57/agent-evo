@@ -462,12 +462,23 @@ test("sync.sh copies team specs rather than symlinking them", () => {
 // loader resolved a symlinked skill dir (opencode debug skill reported it at its
 // ~/.config path), the team loader above did not. Pinning the asymmetry stops a future
 // tidy-up from "making them consistent" and silently unloading every skill.
-function syncHome(t) {
+function syncHome(t, root = ROOT) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "agent-sync-"));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
-  const run = (...args) => execFileSync("bash", [path.join(ROOT, "sync.sh"), ...args], {
-    cwd: ROOT, env: { ...process.env, HOME: home }, encoding: "utf8",
-  });
+  // Bash uses HOME, but native Windows Node uses USERPROFILE. Check both
+  // through the same shell and PATH as gen-agents before sync can write.
+  const env = {
+    ...process.env, HOME: home, USERPROFILE: home,
+    PATH: path.dirname(process.execPath) + path.delimiter + process.env.PATH,
+  };
+  const options = { cwd: root, env, encoding: "utf8" };
+  const homes = execFileSync("bash", ["-c",
+    `node -e 'console.log(JSON.stringify([process.argv[1], require("node:os").homedir()]))' "$HOME"`,
+  ], options);
+  for (const resolved of JSON.parse(homes)) {
+    assert.equal(fs.realpathSync(resolved), fs.realpathSync(home), "sync escaped its temporary home");
+  }
+  const run = (...args) => execFileSync("bash", [path.join(root, "sync.sh"), ...args], options);
   return { home, run };
 }
 
@@ -500,6 +511,44 @@ test("Codex discovers Eyes and Ears in lean and full installs without clobbering
     run(...args);
     assert.ok(fs.lstatSync(link).isDirectory());
   }
+});
+
+test("a conflicting Codex parent leaves other installation steps intact", t => {
+  for (const args of [[], ["--lean"]]) {
+    for (const dangling of [false, true]) {
+      const { home, run } = syncHome(t);
+      const skills = path.join(home, ".agents/skills");
+      fs.mkdirSync(path.dirname(skills));
+      if (dangling) fs.symlinkSync(path.join(home, "absent"), skills);
+      else fs.writeFileSync(skills, "owned by the user");
+      const output = run(...args);
+      assert.match(output, /Codex.*left alone/);
+      if (dangling) assert.equal(fs.readlinkSync(skills), path.join(home, "absent"));
+      else assert.equal(fs.readFileSync(skills, "utf8"), "owned by the user");
+      assert.ok(fs.existsSync(path.join(home, ".claude/skills/eyes-and-ears/SKILL.md")));
+      if (!args.length) assert.ok(fs.existsSync(path.join(home, ".config/opencode/AGENTS.md")));
+    }
+  }
+});
+
+test("skipping Eyes and Ears removes only the Codex link this checkout installed", t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "agent-skip-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const source = fs.readFileSync(path.join(ROOT, "sync.sh"), "utf8");
+  const script = path.join(root, "sync.sh");
+  fs.writeFileSync(script, source);
+  fs.symlinkSync(path.join(ROOT, "bin"), path.join(root, "bin"), "dir");
+  fs.cpSync(path.join(ROOT, "skills/eyes-and-ears"), path.join(root, "skills/eyes-and-ears"), { recursive: true });
+  const { home, run } = syncHome(t, root);
+  const link = path.join(home, ".agents/skills/eyes-and-ears");
+  run("--lean");
+  assert.equal(fs.realpathSync(link), fs.realpathSync(path.join(root, "skills/eyes-and-ears")));
+  fs.writeFileSync(script, source.replace('SKILLS_SKIP="', 'SKILLS_SKIP="\n  eyes-and-ears'));
+  run("--lean");
+  assert.equal(fs.lstatSync(link, { throwIfNoEntry: false }), undefined);
+  fs.symlinkSync(home, link);
+  run();
+  assert.equal(fs.realpathSync(link), fs.realpathSync(home));
 });
 
 test("every skill AGENTS.md names is installed by sync.sh and exists in skills/", t => {
