@@ -149,8 +149,12 @@ if is_skipped eyes-and-ears || [ ! -f "$codex_source/SKILL.md" ]; then
 elif [ ! -e "$codex_link" ] && [ ! -L "$codex_link" ]; then
   if ! mkdir -p "$codex_skills" 2>/dev/null; then
     echo "  Codex: cannot create $codex_skills, existing path left alone"
-  elif ! ln -s "$codex_source" "$codex_link"; then
-    echo "  Codex: could not link $codex_link, continuing other installs"
+  # Give ln the parent so it never follows a link another installer just
+  # created and writes a second eyes-and-ears link inside the source.
+  elif ! ln -s "$codex_source" "$codex_skills/" 2>/dev/null; then
+    if [ "$(readlink "$codex_link" 2>/dev/null || true)" != "$codex_source" ]; then
+      echo "  Codex: could not link $codex_link, continuing other installs"
+    fi
   fi
 fi
 

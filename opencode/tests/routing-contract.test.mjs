@@ -463,17 +463,25 @@ test("sync.sh copies team specs rather than symlinking them", () => {
 // ~/.config path), the team loader above did not. Pinning the asymmetry stops a future
 // tidy-up from "making them consistent" and silently unloading every skill.
 function syncHome(t, root = ROOT) {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), "agent-sync-"));
+  const home = fs.mkdtempSync(path.resolve(os.tmpdir(), "agent-sync-"));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  // A HOME-relative node shim can't find Bun in a fresh home. Pin the
+  // test runtime before invoking the installer, including in shim-only setups.
+  let bin = path.dirname(process.execPath);
+  if (!/^node(?:\.exe)?$/i.test(path.basename(process.execPath))) {
+    bin = path.join(home, "bin");
+    fs.mkdirSync(bin);
+    fs.symlinkSync(process.execPath, path.join(bin, process.platform === "win32" ? "node.exe" : "node"));
+  }
   // Bash uses HOME, but native Windows Node uses USERPROFILE. Check both
   // through the same shell and PATH as gen-agents before sync can write.
   const env = {
     ...process.env, HOME: home, USERPROFILE: home,
-    PATH: path.dirname(process.execPath) + path.delimiter + process.env.PATH,
+    PATH: bin + path.delimiter + process.env.PATH,
   };
   const options = { cwd: root, env, encoding: "utf8" };
   const homes = execFileSync("bash", ["-c",
-    `node -e 'console.log(JSON.stringify([process.argv[1], require("node:os").homedir()]))' "$HOME"`,
+    `cd "$HOME" && node -e 'console.log(JSON.stringify([process.cwd(), require("node:os").homedir()]))'`,
   ], options);
   for (const resolved of JSON.parse(homes)) {
     assert.equal(fs.realpathSync(resolved), fs.realpathSync(home), "sync escaped its temporary home");
@@ -532,7 +540,7 @@ test("a conflicting Codex parent leaves other installation steps intact", t => {
 });
 
 test("skipping Eyes and Ears removes only the Codex link this checkout installed", t => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "agent-skip-"));
+  const root = fs.mkdtempSync(path.resolve(os.tmpdir(), "agent-skip-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const source = fs.readFileSync(path.join(ROOT, "sync.sh"), "utf8");
   const script = path.join(root, "sync.sh");
@@ -541,8 +549,15 @@ test("skipping Eyes and Ears removes only the Codex link this checkout installed
   fs.cpSync(path.join(ROOT, "skills/eyes-and-ears"), path.join(root, "skills/eyes-and-ears"), { recursive: true });
   const { home, run } = syncHome(t, root);
   const link = path.join(home, ".agents/skills/eyes-and-ears");
+  // Another installer wins the race between the existence check and ln.
+  fs.writeFileSync(script, `ln() {
+    if [ "$2" = "$codex_source" ]; then command ln -s "$codex_source" "$codex_link"; fi
+    command ln "$@"
+  }
+${source}`);
   run("--lean");
   assert.equal(fs.realpathSync(link), fs.realpathSync(path.join(root, "skills/eyes-and-ears")));
+  assert.equal(fs.lstatSync(path.join(link, "eyes-and-ears"), { throwIfNoEntry: false }), undefined);
   const skipped = source.replace('SKILLS_SKIP="', 'SKILLS_SKIP="\n  eyes-and-ears');
   // Simulate an unwritable parent even when the tests run with elevated permissions.
   fs.mkdirSync(path.join(root, "opencode"));
