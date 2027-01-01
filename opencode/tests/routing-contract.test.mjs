@@ -462,31 +462,54 @@ test("sync.sh copies team specs rather than symlinking them", () => {
 // loader resolved a symlinked skill dir (opencode debug skill reported it at its
 // ~/.config path), the team loader above did not. Pinning the asymmetry stops a future
 // tidy-up from "making them consistent" and silently unloading every skill.
-test("sync.sh symlinks skills, the opposite of how it installs team specs", () => {
-  const sync = fs.readFileSync(path.join(ROOT, "sync.sh"), "utf8");
-  assert.match(sync, /ln -sfn "\$REPO\/skills\/\$s"/);
-  assert.match(sync, /OC_SKILL="\$HOME\/\.config\/opencode\/skill"/);
-  // The install must also SHRINK. Without a prune, dropping a name from SKILLS leaves
-  // that skill loaded forever - measured 2026-09-19 when caveman and caveman-commit
-  // were dropped and stayed in `opencode debug skill` until swept by hand.
-  assert.match(sync, /pruned=\$\(\(pruned \+ 1\)\)/);
-  assert.match(sync, /case "\$target" in "\$REPO\/skills\/"\*\)/,
-    "prune must only remove links into THIS repo - another tool's skills are not ours");
+function syncHome(t) {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "agent-sync-"));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const run = (...args) => execFileSync("bash", [path.join(ROOT, "sync.sh"), ...args], {
+    cwd: ROOT, env: { ...process.env, HOME: home }, encoding: "utf8",
+  });
+  return { home, run };
+}
+
+test("sync.sh links skills and prunes only its own stale links", t => {
+  const { home, run } = syncHome(t);
+  const skills = path.join(home, ".config/opencode/skill");
+  fs.mkdirSync(skills, { recursive: true });
+  fs.symlinkSync(path.join(ROOT, "skills/caveman"), path.join(skills, "caveman"));
+  fs.symlinkSync(home, path.join(skills, "foreign"));
+  run();
+  assert.equal(fs.realpathSync(path.join(skills, "eyes-and-ears")), path.join(ROOT, "skills/eyes-and-ears"));
+  assert.equal(fs.existsSync(path.join(skills, "caveman")), false);
+  assert.equal(fs.realpathSync(path.join(skills, "foreign")), home);
 });
 
-// A keyword row naming a skill that no loader can reach is the exact failure this
-// session spent several commits removing. The table and the install list are one
-// contract: edit either and this fails until both agree.
-test("every skill AGENTS.md names is installed by sync.sh and exists in skills/", () => {
-  const sync = fs.readFileSync(path.join(ROOT, "sync.sh"), "utf8");
-  const declared = (sync.match(/^SKILLS="([^"]+)"/m)?.[1] ?? "").split(/\s+/).filter(Boolean);
-  assert.ok(declared.length >= 6, "SKILLS list must be populated");
+test("Codex discovers Eyes and Ears in lean and full installs without clobbering local skills", t => {
+  for (const args of [[], ["--lean"]]) {
+    const { home, run } = syncHome(t);
+    const skills = path.join(home, ".agents/skills");
+    const link = path.join(skills, "eyes-and-ears");
+    run(...args);
+    assert.deepEqual(fs.readdirSync(skills), ["eyes-and-ears"]);
+    assert.equal(fs.realpathSync(link), path.join(ROOT, "skills/eyes-and-ears"));
+    fs.unlinkSync(link);
+    fs.symlinkSync(home, link);
+    run(...args);
+    assert.equal(fs.realpathSync(link), home);
+    fs.unlinkSync(link);
+    fs.mkdirSync(link);
+    run(...args);
+    assert.ok(fs.lstatSync(link).isDirectory());
+  }
+});
 
+test("every skill AGENTS.md names is installed by sync.sh and exists in skills/", t => {
+  const { home, run } = syncHome(t);
+  run("--lean");
+  const dest = path.join(home, ".claude/skills");
+  const declared = fs.readdirSync(dest);
+  assert.ok(declared.length >= 6, "skill list must be populated");
   for (const s of declared) {
-    assert.ok(
-      fs.existsSync(path.join(ROOT, "skills", s, "SKILL.md")),
-      `sync.sh installs ${s} but skills/${s}/SKILL.md does not exist`
-    );
+    assert.equal(fs.realpathSync(path.join(dest, s, "SKILL.md")), path.join(ROOT, "skills", s, "SKILL.md"));
   }
 
   // Backtick-quoted skill names in the keyword table rows must all be installed.
@@ -855,6 +878,7 @@ const writeTo = (file) => ({ tool_name: "Write", tool_input: { file_path: file, 
 
 function gateSession(name) {
   const id = `gate-${name}-${process.pid}`;
+  fs.mkdirSync(path.join(os.tmpdir(), "claude-tier-gate"), { recursive: true });
   // One state file per session id; clear any leftover so a rerun starts fresh.
   for (const f of fs.readdirSync(path.join(os.tmpdir(), "claude-tier-gate")).filter((f) => f.startsWith(`${id}-`))) {
     fs.rmSync(path.join(os.tmpdir(), "claude-tier-gate", f), { force: true });

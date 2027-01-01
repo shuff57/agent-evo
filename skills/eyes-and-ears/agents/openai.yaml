@@ -1,4 +1,4 @@
 interface:
   display_name: "Eyes and Ears"
-  short_description: "Review exported MP4s with Sol 6.2"
+  short_description: "Review MP4s with Sol for visuals and Astra for sound"
   default_prompt: "Use $eyes-and-ears to review the exported MP4 and report timestamped findings."

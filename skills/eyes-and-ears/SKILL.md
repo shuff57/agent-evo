@@ -1,20 +1,26 @@
 ---
 name: eyes-and-ears
-description: Review a rendered MP4 with Sol 6.2 when asked to watch a video back, run Eyes and Ears, or verify motion, captions and sound. Leave live SVG, HTML, slides and audio-only tasks on their own review paths.
+description: Review a rendered MP4 with Sol 6.2 for visuals and Astra 6.3 for direct listening. Use for playback, motion, caption and sound checks on exported video. Live SVG, HTML, slides and standalone audio keep their own review paths.
 ---
 
 # Eyes and Ears for MP4
 
-Choose by the file being reviewed. For an MP4 export, including .MP4 and video/mp4, use Codex Sol 6.2 (`gpt-6.2-sol`) even when an SVG or a Papermorph page generated it. When both source and export are supplied, apply this rule only to the movie.
+Choose by the file being reviewed. This applies to MP4 exports (case-insensitive extension or video/mp4), including movies made from SVG or Papermorph. When given both source and export, apply this rule only to the movie.
 
-## Dispatch once
+## Route each part once
 
-If already running on Sol 6.2, review directly. Otherwise have the parent dispatch one Sol 6.2 reviewer with the local movie path, this checklist, the intended audience and any supplied script or captions. Use the host's model selector and confirm the actual model. A child without delegation access should return the request to its parent. If Sol is unavailable, report the missing review and any local measurements separately. Do not silently substitute another model.
+The parent coordinates the review. Use the current model for its own part when it matches, and dispatch the remaining part with the host's model selector. Give each reviewer the same local export, intended audience and any script or captions. Confirm the executed models. A child handles only its assigned part and returns findings to the parent. If a model or input modality is unavailable, mark that part incomplete and report any measurements separately. Never silently substitute a model.
 
-## Review the export
+## Eyes · Sol 6.2 (`gpt-6.2-sol`)
 
-- Inspect the actual MP4, including its audio track when present. Keep private media local. A review request does not grant permission to upload or publish.
-- Use direct playback when supported. Otherwise inspect decoded frames across the entire timeline, at least twice a second for short clips. Sample cuts and fast motion more densely and check the first and final frames. Read the images. A transcript or a poster alone cannot establish motion quality.
-- Check legibility at the intended size, graphic accuracy, clipping, transitions, timing and the final result. Compare captions with the script including brand spelling. Check action against spoken cues.
-- For narration, compare a local transcript to the script, measure pace, pauses and levels, and check speaker similarity if a reference is available. Preserve the project's audio and release checks. Report silent clips as such. Distinguish listening from transcription and measurements. If audio was inaccessible, leave pronunciation and delivery unverified.
-- Cite timestamps and measurements. Identify the model, file, viewing method and checks missed. Recheck changed exports on Sol 6.2. Leave publication to the user's approval process.
+Inspect the actual movie. Use playback where supported or inspect decoded frames throughout the timeline, at least twice a second for short clips. Sample cuts and fast motion more densely. Check the first and last frames, transitions, graphic accuracy, legibility at the intended size, cropping, caption timing and brand spelling. Check actions against spoken cues using the audio review or word timestamps.
+
+## Ears · Astra 6.3 (`gpt-6.3-astra`)
+
+Check for an audio stream. If none exists, report that and flag missing expected narration. Otherwise listen to the **exported soundtrack** through an audio-capable input. In Codex, decode the local track to a WAV with FFmpeg and pass its bytes as an audio result with the `audio()` helper. Use contiguous windows for long files. Playing audio to the computer speakers or reading a transcript does not deliver audio to a model.
+
+Check pronunciation, awkward emphasis, changes in tone or background noise between takes, pacing and time to think after a question. Cite specific moments. Compare a local transcript with the script and measure pace, pauses and levels. Check speaker similarity locally when a reference is available. If only measurements are possible, explicitly leave listening and delivery unverified.
+
+## Report together
+
+Identify the file, models, inspection methods, timestamped findings and missed checks. Preserve project review gates. Repeat the relevant checks on revised exports, including sync whenever timing changes. Keep private media local. Review grants no permission to upload, schedule or publish.

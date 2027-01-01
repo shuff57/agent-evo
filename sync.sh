@@ -135,6 +135,14 @@ install_skills() {
 [ "$LEAN" = 0 ] && install_skills "$HOME/.config/opencode/skill"
 install_skills "$HOME/.claude/skills"
 
+# Expose only the MP4 review skill to Codex. Do not replace another install.
+codex_skills="$HOME/.agents/skills"
+mkdir -p "$codex_skills"
+if ! is_skipped eyes-and-ears && [ -f "$REPO/skills/eyes-and-ears/SKILL.md" ] &&
+   [ ! -e "$codex_skills/eyes-and-ears" ] && [ ! -L "$codex_skills/eyes-and-ears" ]; then
+  ln -s "$REPO/skills/eyes-and-ears" "$codex_skills/eyes-and-ears"
+fi
+
 
 # Vendored third-party plugins. COPIED into ~/.config/opencode/plugins/ (PLURAL) --
 # three separate reasons, none of them style:

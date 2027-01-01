@@ -22,13 +22,11 @@ surface you own*.
 
 ## Rendered MP4s
 
-Apply the parent’s MP4 rule before choosing a surface. The caller selects
-Codex Sol 6.2 (`gpt-6.2-sol`) for the actual movie and each revised export.
-If already on Sol, run the checks here directly. Otherwise return the routing
-request to the parent if needed. Report a missing Sol review explicitly.
-Keep live Papermorph SVGs and unrendered storyboards on their existing paths.
-For MP4s, report playback or sampled frames and distinguish direct listening
-from audio measurements.
+The parent assigns the movie's visual checks to Codex Sol 6.2
+(`gpt-6.2-sol`) and direct listening to Astra 6.3 (`gpt-6.3-astra`)
+when there is an audio track. Check the same export and reconcile timestamps.
+Report missing checks explicitly. Keep live Papermorph SVGs and unrendered
+storyboards on their existing paths.
 
 ## Scope
 

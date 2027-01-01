@@ -225,7 +225,9 @@ not sonnet building — see the read-side gate above.
   — the cheap lens called it "intentional-shaped" and sonnet called it a defect. Neither
   specification quality nor blast radius predicts that. **A model may generate the
   numbers; it never owns the pass/fail call on its own work.**
-- **Vision and audio are Anthropic's, full stop.** Operator decision 2026-08-09. Free
+- **Rendered MP4 exception.** Use Codex Sol 6.2 for the visuals and Astra 6.3
+  for direct listening. See `skills/eyes-and-ears/SKILL.md`. Other vision
+  and audio work stays on Anthropic. Free
   vision models each have a hard, *complementary* blind spot: `kimi-k2.7-code` and
   `minimax-m3` INVERT alignment; `qwen3.5:397b` and `mistral-large-3` returned confident
   false CLEANs on a figure clipped mid-glyph. Do not route visual work to a free model
